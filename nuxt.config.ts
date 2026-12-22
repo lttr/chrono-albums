@@ -8,7 +8,6 @@ export default defineNuxtConfig({
     "@nuxtjs/color-mode",
     "@nuxtjs/plausible",
     "@nuxtjs/seo",
-    "@vueuse/nuxt",
     "@lttr/nuxt-puleo",
     "@sentry/nuxt/module",
   ],
@@ -54,6 +53,7 @@ export default defineNuxtConfig({
     db: "sqlite",
     blob: true,
   },
+  aiReady: false,
   eslint: {
     config: {
       nuxt: {
@@ -72,4 +72,5 @@ export default defineNuxtConfig({
     org: "lukas-trumm",
     project: "chrono-albums",
   },
+  skewProtection: false,
 })

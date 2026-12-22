@@ -36,7 +36,7 @@ const emit = defineEmits<{
 
 const acceptedFileTypes = ACCEPTED_FILE_TYPES
 
-const dropZone = templateRef<HTMLDivElement>("dropZone")
+const dropZone = useTemplateRef<HTMLDivElement>("dropZone")
 
 const { isOverDropZone } = useDropZone(dropZone, { onDrop })
 

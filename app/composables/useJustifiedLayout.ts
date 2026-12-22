@@ -1,3 +1,4 @@
+import { useResizeObserver } from "@vueuse/core"
 // @ts-expect-error justified-layout has no type declarations
 import justifiedLayout from "justified-layout"
 
