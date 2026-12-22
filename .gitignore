@@ -31,3 +31,4 @@ user-data
 
 # Drizzle
 server/db/migrations/sqlite/meta/
+.vitest/

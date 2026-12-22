@@ -1,6 +1,6 @@
 /**
  * Standalone database seed script
- * Can be run directly without the dev server: npx tsx scripts/seed.ts
+ * Can be run directly without the dev server: vpx scripts/seed.ts
  */
 import { createClient } from "@libsql/client"
 import { drizzle } from "drizzle-orm/libsql"
