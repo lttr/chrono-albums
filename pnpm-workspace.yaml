@@ -1,0 +1,9 @@
+allowBuilds:
+  "@parcel/watcher": false
+  "@sentry/cli": false
+  esbuild: false
+  exifreader: false
+  # Its install script downloads the ffmpeg binary.
+  ffmpeg-static: true
+  sharp: false
+  unrs-resolver: false
