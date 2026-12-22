@@ -33,7 +33,7 @@
 
     <main class="gallery-main">
       <NuxtPage v-if="!error" />
-      <slot v-else></slot>
+      <slot v-else />
     </main>
   </div>
 </template>

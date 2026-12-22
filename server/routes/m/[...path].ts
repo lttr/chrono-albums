@@ -114,7 +114,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Handle image media
-  let blobPath: string | null = null
+  let blobPath: string | null
 
   switch (variantParam) {
     case "thumb":

@@ -5,15 +5,15 @@
         <strong class="card-title">{{ title }}</strong>
         <span v-if="badge" class="card-badge">{{ badge }}</span>
       </div>
-      <slot name="subtitle"></slot>
+      <slot name="subtitle" />
     </div>
 
     <div v-if="$slots.default" class="card-body">
-      <slot></slot>
+      <slot />
     </div>
 
     <div v-if="$slots.actions" class="card-actions">
-      <slot name="actions"></slot>
+      <slot name="actions" />
     </div>
   </component>
 </template>

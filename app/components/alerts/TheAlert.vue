@@ -1,6 +1,6 @@
 <template>
   <div class="alert" :class="type">
-    <slot></slot>
+    <slot />
   </div>
 </template>
 

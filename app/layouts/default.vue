@@ -33,7 +33,7 @@
 
     <main class="main p-container">
       <NuxtPage v-if="!error" />
-      <slot v-else></slot>
+      <slot v-else />
     </main>
 
     <footer></footer>
