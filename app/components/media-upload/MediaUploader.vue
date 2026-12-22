@@ -1,7 +1,7 @@
 <template>
   <div class="p-flow">
     <section class="p-flow">
-      <DropZone :has-error="hasError" @files-selected="onFilesSelected" />
+      <DropZone :has-error @files-selected="onFilesSelected" />
     </section>
     <section v-if="validFilesCount > 0" class="p-flow p-secondary-text-regular">
       <span>

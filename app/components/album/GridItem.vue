@@ -43,18 +43,16 @@ interface Props {
   eager?: boolean
 }
 
-const props = defineProps<Props>()
+const { media, index } = defineProps<Props>()
 defineEmits<{
   click: [index: number, trigger: HTMLElement]
 }>()
 
 const altText = computed(() => {
-  if (props.media.originalName) {
-    return props.media.originalName
-      .replace(/\.[^.]+$/, "")
-      .replace(/[-_]/g, " ")
+  if (media.originalName) {
+    return media.originalName.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ")
   }
-  return `Photo ${props.index + 1}`
+  return `Photo ${index + 1}`
 })
 </script>
 

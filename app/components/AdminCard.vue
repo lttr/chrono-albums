@@ -1,5 +1,5 @@
 <template>
-  <component :is="to ? NuxtLink : 'div'" :to="to" class="admin-card">
+  <component :is="to ? NuxtLink : 'div'" :to class="admin-card">
     <div class="card-header">
       <div class="card-title-row">
         <strong class="card-title">{{ title }}</strong>

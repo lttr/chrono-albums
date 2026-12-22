@@ -3,7 +3,7 @@
     <FileItem
       v-for="fileStatus of fileStatuses"
       :key="fileStatus.file.name"
-      :file-status="fileStatus"
+      :file-status
     />
   </div>
 </template>

@@ -10,7 +10,7 @@
           v-if="item.kind === 'video'"
           :media="item"
           :box="boxes[index]!"
-          :index="index"
+          :index
           :eager="index < 12"
           @open="(idx, trigger) => emit('open', idx, trigger)"
         />
@@ -18,7 +18,7 @@
           v-else
           :media="item"
           :box="boxes[index]!"
-          :index="index"
+          :index
           :eager="index < 12"
           @click="(idx, trigger) => emit('open', idx, trigger)"
         />
@@ -44,7 +44,7 @@ interface MediaItem {
   processing?: boolean
 }
 
-const props = defineProps<{
+const { media } = defineProps<{
   media: MediaItem[]
 }>()
 
@@ -54,7 +54,7 @@ const emit = defineEmits<{
 
 const containerRef = ref<HTMLElement | null>(null)
 const { boxes, containerHeight } = useJustifiedLayout(
-  computed(() => props.media),
+  computed(() => media),
   containerRef,
   { targetRowHeight: 280, boxSpacing: 4 },
 )

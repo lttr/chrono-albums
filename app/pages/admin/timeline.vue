@@ -9,8 +9,8 @@
       <YearSection
         v-for="{ year, albums } of timeline?.years"
         :key="year"
-        :year="year"
-        :albums="albums"
+        :year
+        :albums
       />
 
       <div v-if="!timeline?.years.length" class="empty-state">

@@ -53,18 +53,16 @@ interface Props {
   eager?: boolean
 }
 
-const props = defineProps<Props>()
+const { media, index } = defineProps<Props>()
 const emit = defineEmits<{
   open: [index: number, trigger: HTMLElement]
 }>()
 
 const altText = computed(() => {
-  if (props.media.originalName) {
-    return props.media.originalName
-      .replace(/\.[^.]+$/, "")
-      .replace(/[-_]/g, " ")
+  if (media.originalName) {
+    return media.originalName.replace(/\.[^.]+$/, "").replace(/[-_]/g, " ")
   }
-  return `Video ${props.index + 1}`
+  return `Video ${index + 1}`
 })
 
 function formatDuration(seconds: number | null): string {
@@ -77,8 +75,8 @@ function formatDuration(seconds: number | null): string {
 }
 
 function handleClick(event: MouseEvent) {
-  if (!props.media.processing) {
-    emit("open", props.index, event.currentTarget as HTMLElement)
+  if (!media.processing) {
+    emit("open", index, event.currentTarget as HTMLElement)
   }
 }
 </script>
