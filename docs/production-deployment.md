@@ -1,6 +1,6 @@
 # Production Deployment
 
-Coolify-managed Node.js server running in Docker on VPS.
+Coolify-managed Node.js server running in Docker on VPS. The image is built with Railpack: set **Build strategy** to **Railpack** in Coolify. Node comes from `.node-version`, pnpm from `packageManager`, the start command from `railpack.json`.
 
 ## Storage Architecture
 
@@ -46,11 +46,7 @@ Coolify-managed Node.js server running in Docker on VPS.
    - Source: `/data/coolify/applications/<app-id>/data`
    - Target: `/app/.data`
 
-3. Set custom start command in Coolify:
-
-   ```bash
-   pnpm exec nuxt db migrate && node .output/server/index.mjs
-   ```
+3. Leave the start command in Coolify empty, `railpack.json` sets it (migrations, then the server)
 
 4. Redeploy
 

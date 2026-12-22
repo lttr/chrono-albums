@@ -28,7 +28,7 @@ nr db:reset             # Resets and seeds in one command
 
 ## Deploy (self-hosted)
 
-**Coolify start command:**
+**Start command (`railpack.json`):**
 
 ```bash
 pnpm exec nuxt db migrate && node .output/server/index.mjs
