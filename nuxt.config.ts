@@ -14,6 +14,8 @@ export default defineNuxtConfig({
   components: { dirs: [] },
   imports: { scan: false },
   css: ["~/assets/css/main.css"],
+  // `nuxt db migrate` on the server fails when Nuxt picks the directory itself
+  buildDir: ".nuxt",
   site: {
     url: "https://chrono-albums.lttr.cz",
     name: "Chrono Albums",
@@ -56,13 +58,6 @@ export default defineNuxtConfig({
     serverTsConfig: { include: ["../scripts/**/*"] },
   },
   aiReady: false,
-  eslint: {
-    config: {
-      nuxt: {
-        sortConfigKeys: true,
-      },
-    },
-  },
   ogImage: {
     enabled: false,
   },
