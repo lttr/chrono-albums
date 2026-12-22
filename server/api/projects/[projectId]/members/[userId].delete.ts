@@ -1,3 +1,5 @@
+import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
+import { getAuthSession } from "~~/server/utils/mockAuth"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -7,7 +9,7 @@ export default defineEventHandler(async (event) => {
 
   if (!projectId || !userId) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "Project ID and User ID are required",
     })
   }
@@ -16,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   if (!session?.user) {
     throw createError({
-      statusCode: 401,
+      status: 401,
       message: "Unauthorized",
     })
   }
@@ -35,7 +37,7 @@ export default defineEventHandler(async (event) => {
 
   if (!userMembership || userMembership.role !== "owner") {
     throw createError({
-      statusCode: 403,
+      status: 403,
       message: "Only project owners can remove members",
     })
   }
@@ -43,7 +45,7 @@ export default defineEventHandler(async (event) => {
   // Cannot remove yourself
   if (userId === session.user.id) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "You cannot remove yourself from the project",
     })
   }
@@ -62,7 +64,7 @@ export default defineEventHandler(async (event) => {
 
   if (!targetMembership) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: "Member not found",
     })
   }
@@ -70,7 +72,7 @@ export default defineEventHandler(async (event) => {
   // Cannot remove another owner
   if (targetMembership.role === "owner") {
     throw createError({
-      statusCode: 403,
+      status: 403,
       message: "Cannot remove a project owner",
     })
   }

@@ -1,10 +1,11 @@
+import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { db, schema } from "hub:db"
 import { categoryInsertSchema } from "~~/server/db/schema"
 import { generateSlug } from "~~/server/utils/slug"
 
 export default defineEventHandler(async (event) => {
   try {
-    const body = await readValidatedBody(event, categoryInsertSchema.parse)
+    const body = await readValidatedBody(event, categoryInsertSchema)
     const result = await db
       .insert(schema.category)
       .values({ ...body, id: crypto.randomUUID(), slug: generateSlug() })
@@ -22,7 +23,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     console.error("Error creating category:", error)
     throw createError({
-      statusCode: 500,
+      status: 500,
       message: "Failed to create category",
       data: error instanceof Error ? { message: error.message } : undefined,
     })

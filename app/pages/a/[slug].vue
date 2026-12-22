@@ -49,6 +49,10 @@
 </template>
 
 <script setup lang="ts">
+import JustifiedGrid from "~/components/album/JustifiedGrid.vue"
+import { useLightbox } from "~/composables/useLightbox"
+import { formatMonthYear } from "~/utils/date"
+
 definePageMeta({
   layout: "gallery",
 })

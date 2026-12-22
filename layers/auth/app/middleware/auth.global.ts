@@ -1,3 +1,5 @@
+import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+
 export default defineNuxtRouteMiddleware(async (to) => {
   const { isLoggedIn } = await useAuth()
 

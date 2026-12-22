@@ -1,3 +1,4 @@
+import { defineTask, runTask } from "nitropack/runtime"
 import {
   recoverStuckJobs,
   cleanupOldJobs,

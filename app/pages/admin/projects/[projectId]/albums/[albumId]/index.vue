@@ -85,6 +85,8 @@
 </template>
 
 <script lang="ts" setup>
+import { formatDate } from "~/utils/date"
+
 definePageMeta({
   layout: "admin",
 })

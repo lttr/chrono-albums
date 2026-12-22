@@ -227,6 +227,10 @@
 
 <script lang="ts" setup></script>
 
+<script setup lang="ts">
+import AdminCard from "~/components/AdminCard.vue"
+</script>
+
 <style scoped>
 .styleguide {
   max-width: 800px;

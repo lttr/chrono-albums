@@ -83,6 +83,10 @@
 </template>
 
 <script lang="ts" setup>
+import { useProjectAccess } from "~/composables/useProjectAccess"
+import type { ProjectMember } from "~~/server/api/projects/[projectId]/members/index.get"
+import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+
 definePageMeta({
   layout: "admin",
   pageName: "Členové",
@@ -101,7 +105,7 @@ const { canInviteMembers, canRemoveMembers } = await useProjectAccess(projectId)
 const currentUserId = computed(() => user.value?.id)
 
 // Fetch members from API
-const { data: members, refresh: refreshMembers } = useFetch(
+const { data: members, refresh: refreshMembers } = useFetch<ProjectMember[]>(
   () => `/api/projects/${projectId.value}/members`,
 )
 

@@ -48,6 +48,8 @@
 </template>
 
 <script lang="ts" setup>
+import AlbumCard from "~/components/timeline/AlbumCard.vue"
+
 definePageMeta({
   layout: "gallery",
 })

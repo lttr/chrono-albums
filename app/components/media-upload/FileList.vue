@@ -9,6 +9,7 @@
 </template>
 
 <script lang="ts" setup>
+import FileItem from "~/components/media-upload/FileItem.vue"
 import type { FileStatus } from "./types"
 
 const { fileStatuses } = defineProps<{

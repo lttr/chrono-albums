@@ -1,3 +1,10 @@
+import {
+  defineEventHandler,
+  createError,
+  getRouterParam,
+  readValidatedBody,
+} from "nuxt/server"
+import { getAuthSession } from "~~/server/utils/mockAuth"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "hub:db"
@@ -10,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const session = await getAuthSession(event)
   if (!session?.user) {
     throw createError({
-      statusCode: 401,
+      status: 401,
       message: "Unauthorized",
     })
   }
@@ -18,12 +25,12 @@ export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id")
   if (!id) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "Album ID is required",
     })
   }
 
-  const body = await readValidatedBody(event, updateSchema.parse)
+  const body = await readValidatedBody(event, updateSchema)
 
   const result = await db
     .update(schema.album)
@@ -33,7 +40,7 @@ export default defineEventHandler(async (event) => {
 
   if (!result.length) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: "Album not found",
     })
   }

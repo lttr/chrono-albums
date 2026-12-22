@@ -1,3 +1,5 @@
+import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+
 export type ProjectRole = "owner" | "member"
 
 export interface ProjectMembership {

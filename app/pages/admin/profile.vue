@@ -30,6 +30,8 @@
 </template>
 
 <script lang="ts" setup>
+import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+
 definePageMeta({
   layout: "admin",
   pageName: "Profil",

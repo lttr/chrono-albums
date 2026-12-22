@@ -1,3 +1,4 @@
+import { defineNitroPlugin, runTask } from "nitropack/runtime"
 import { recoverStuckJobs, getPendingJobCount } from "../utils/job-queue"
 
 export default defineNitroPlugin(async () => {

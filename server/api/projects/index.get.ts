@@ -1,3 +1,5 @@
+import { defineEventHandler, createError } from "nuxt/server"
+import { getAuthSession } from "~~/server/utils/mockAuth"
 import { desc } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import type { Project } from "~~/shared/types/db"
@@ -8,7 +10,7 @@ export default defineEventHandler(async (event): Promise<GetProject[]> => {
   const session = await getAuthSession(event)
   if (!session?.user) {
     throw createError({
-      statusCode: 401,
+      status: 401,
       message: "Unauthorized",
     })
   }
@@ -24,7 +26,7 @@ export default defineEventHandler(async (event): Promise<GetProject[]> => {
 
   if (!data.length) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: "Project not found",
     })
   }

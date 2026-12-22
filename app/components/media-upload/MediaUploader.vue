@@ -18,6 +18,9 @@
 </template>
 
 <script lang="ts" setup>
+import DropZone from "~/components/media-upload/DropZone.vue"
+import FileList from "~/components/media-upload/FileList.vue"
+import type { AlbumSearchParams } from "~~/shared/types/albums"
 import { MAX_FILES, ImageSchema, VideoSchema } from "~~/shared/types/media"
 import type { FileStatus, MediaUploadData } from "./types"
 import { formatError } from "~~/shared/utils/errors"

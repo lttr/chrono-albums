@@ -37,6 +37,8 @@
 </template>
 
 <script lang="ts" setup>
+import AdminCard from "~/components/AdminCard.vue"
+
 definePageMeta({
   layout: "admin",
 })

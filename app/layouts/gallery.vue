@@ -39,6 +39,8 @@
 </template>
 
 <script lang="ts" setup>
+import ColorModeSwitch from "~/components/ColorModeSwitch.vue"
+
 const error = useError()
 const menuOpen = ref(false)
 

@@ -1,3 +1,5 @@
+import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
+import { runTask } from "nitropack/runtime"
 import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -5,7 +7,7 @@ export default defineEventHandler(async (event) => {
   // TODO: Add auth check for admin role
   const id = getRouterParam(event, "id")
   if (!id) {
-    throw createError({ statusCode: 400, message: "Job ID required" })
+    throw createError({ status: 400, message: "Job ID required" })
   }
 
   // Reset job to pending with cleared attempts
@@ -22,7 +24,7 @@ export default defineEventHandler(async (event) => {
     .returning()
 
   if (!updated) {
-    throw createError({ statusCode: 404, message: "Job not found" })
+    throw createError({ status: 404, message: "Job not found" })
   }
 
   // Trigger processing

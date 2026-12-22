@@ -12,6 +12,9 @@
 </template>
 
 <script lang="ts" setup>
+import GoogleSignInButton from "~~/layers/auth/app/components/GoogleSignInButton.vue"
+import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+
 definePageMeta({
   layout: "default",
 })

@@ -1,3 +1,5 @@
+import { useAccess } from "~/composables/useAccess"
+
 /**
  * Permission helpers for project-level access control.
  * Frontend-only for now - will be backed by API later.

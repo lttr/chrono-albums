@@ -1,3 +1,4 @@
+import { defineEventHandler, getRequestURL, sendRedirect } from "nuxt/server"
 import { isMockAuthEnabled } from "~~/server/utils/mockAuth"
 
 export default defineEventHandler((event) => {

@@ -1,3 +1,4 @@
+import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { count, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -6,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   if (!slug) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "Project slug is required",
     })
   }
@@ -19,7 +20,7 @@ export default defineEventHandler(async (event) => {
 
   if (!projectResult.length) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: "Project not found",
     })
   }

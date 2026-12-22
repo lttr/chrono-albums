@@ -1,3 +1,4 @@
+import { defineEventHandler, getQuery } from "nuxt/server"
 import { sql, desc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 

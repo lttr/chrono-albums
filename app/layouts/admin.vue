@@ -91,6 +91,11 @@
 </template>
 
 <script lang="ts" setup>
+import AdminBreadcrumb from "~/components/AdminBreadcrumb.vue"
+import AdminSidebar from "~/components/AdminSidebar.vue"
+import ColorModeSwitch from "~/components/ColorModeSwitch.vue"
+import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+
 const { user } = await useAuth()
 
 const sidebarOpen = ref(false)

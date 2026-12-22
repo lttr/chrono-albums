@@ -23,7 +23,7 @@ nr test             # Run vitest
 
 ## Architecture
 
-**Nuxt 4 app** (compatibility mode) with SQLite database via Drizzle ORM.
+**Nuxt 4 app** (`compatibilityVersion: 5`) with SQLite database via Drizzle ORM.
 
 ### Data Model
 
@@ -48,12 +48,17 @@ Project → has many → Category
 ### Database Access
 
 ```ts
-// In server routes, use the helper:
-const db = useDb()
-db.select().from(album)
+import { db, schema } from "hub:db"
+
+db.select().from(schema.album)
 ```
 
 **Local DB queries**: Use `sqlite3 .data/db/sqlite.db` for direct database operations.
+
+### Imports
+
+- Project components, composables and utils are imported explicitly; only Nuxt and Vue built-ins are auto-imported.
+- Server code imports its helpers from `nuxt/server`. Handlers that need `h3` helpers `nuxt/server` lacks (multipart, `blob.serve`) import everything from `h3`. Tasks and plugins use `nitropack/runtime`.
 
 ### Validation
 
@@ -68,7 +73,7 @@ Derive scope from the area of change (e.g., `upload`, `album`, `api`, `db`, `ui`
 ## Stack Notes
 
 - **Styling**: `@lttr/puleo` CSS framework
-- **Typed routes**: `experimental.typedPages: true`
+- **Typed routes**: typed pages and strict API route types; name the response type (`useFetch<T>`) when a dynamic path matches several routes
 - **Image handling**: HEIC conversion via `heic2any`, compression via `compressorjs`, EXIF via `exifreader`
 
 ## Production Deployment

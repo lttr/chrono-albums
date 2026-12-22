@@ -1,3 +1,4 @@
+import type { AlbumSearchParams } from "~~/shared/types/albums"
 import type { GpsTags } from "~~/shared/types/media"
 
 export interface MediaUploadData {

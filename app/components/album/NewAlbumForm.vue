@@ -59,7 +59,8 @@
 </template>
 
 <script lang="ts" setup>
-import { months, years } from "~~/shared/types/albums"
+import { AlbumSearchParamsSchema, months, years } from "~~/shared/types/albums"
+import { formatError } from "~~/shared/utils/errors"
 
 const { data: categories } = await useFetch("/api/categories")
 const { data: projects } = await useFetch("/api/projects")

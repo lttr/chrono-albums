@@ -1,10 +1,11 @@
+import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { db, schema } from "hub:db"
 import { projectInsertSchema } from "~~/server/db/schema"
 import { generateSlug } from "~~/server/utils/slug"
 
 export default defineEventHandler(async (event) => {
   try {
-    const body = await readValidatedBody(event, projectInsertSchema.parse)
+    const body = await readValidatedBody(event, projectInsertSchema)
     const result = await db
       .insert(schema.project)
       .values({ ...body, id: crypto.randomUUID(), slug: generateSlug() })
@@ -22,7 +23,7 @@ export default defineEventHandler(async (event) => {
   } catch (error) {
     console.error("Error creating project:", error)
     throw createError({
-      statusCode: 500,
+      status: 500,
       message: "Failed to create project",
       data: error instanceof Error ? { message: error.message } : undefined,
     })

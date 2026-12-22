@@ -1,3 +1,4 @@
+import { runTask } from "nitropack/runtime"
 import { enqueueJob } from "./job-queue"
 
 interface VideoJob {

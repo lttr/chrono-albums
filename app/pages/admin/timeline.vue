@@ -21,6 +21,8 @@
 </template>
 
 <script setup lang="ts">
+import YearSection from "~/components/timeline/YearSection.vue"
+
 definePageMeta({
   layout: "admin",
 })

@@ -1,3 +1,4 @@
+import { defineTask, runTask } from "nitropack/runtime"
 import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { transcodeVideo } from "../../utils/video-transcoder"

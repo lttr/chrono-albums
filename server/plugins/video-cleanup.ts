@@ -1,3 +1,4 @@
+import { defineNitroPlugin } from "nitropack/runtime"
 import { readdirSync, unlinkSync } from "fs"
 import { join } from "path"
 

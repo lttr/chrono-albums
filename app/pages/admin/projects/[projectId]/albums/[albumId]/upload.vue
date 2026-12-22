@@ -35,6 +35,9 @@
 </template>
 
 <script lang="ts" setup>
+import TheAlert from "~/components/alerts/TheAlert.vue"
+import MediaUploader from "~/components/media-upload/MediaUploader.vue"
+import type { AlbumSearchParams } from "~~/shared/types/albums"
 import { AlbumSearchParamsSchema } from "~~/shared/types/albums"
 import { formatError } from "~~/shared/utils/errors"
 

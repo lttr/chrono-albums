@@ -28,6 +28,10 @@
 </template>
 
 <script setup lang="ts">
+import GridItem from "~/components/album/GridItem.vue"
+import VideoGridItem from "~/components/album/VideoGridItem.vue"
+import { useJustifiedLayout } from "~/composables/useJustifiedLayout"
+
 interface MediaItem {
   id: string
   slug: string

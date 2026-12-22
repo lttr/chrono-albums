@@ -1,3 +1,10 @@
+import {
+  defineEventHandler,
+  createError,
+  getRouterParam,
+  readBody,
+} from "nuxt/server"
+import { getAuthSession } from "~~/server/utils/mockAuth"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { z } from "zod/v4"
@@ -11,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   if (!projectId) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "Project ID is required",
     })
   }
@@ -20,7 +27,7 @@ export default defineEventHandler(async (event) => {
 
   if (!session?.user) {
     throw createError({
-      statusCode: 401,
+      status: 401,
       message: "Unauthorized",
     })
   }
@@ -39,7 +46,7 @@ export default defineEventHandler(async (event) => {
 
   if (!userMembership || userMembership.role !== "owner") {
     throw createError({
-      statusCode: 403,
+      status: 403,
       message: "Only project owners can invite members",
     })
   }
@@ -50,7 +57,7 @@ export default defineEventHandler(async (event) => {
 
   if (!parsed.success) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "Invalid email address",
     })
   }
@@ -66,7 +73,7 @@ export default defineEventHandler(async (event) => {
 
   if (!invitedUser) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message:
         "User not found. They must sign in at least once before being invited.",
     })
@@ -86,7 +93,7 @@ export default defineEventHandler(async (event) => {
 
   if (existingMembership) {
     throw createError({
-      statusCode: 409,
+      status: 409,
       message: "User is already a member of this project",
     })
   }

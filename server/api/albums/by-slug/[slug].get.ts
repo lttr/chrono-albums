@@ -1,3 +1,4 @@
+import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { asc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -6,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   if (!slug) {
     throw createError({
-      statusCode: 400,
+      status: 400,
       message: "Album slug is required",
     })
   }
@@ -33,7 +34,7 @@ export default defineEventHandler(async (event) => {
 
   if (!albumDetails.length) {
     throw createError({
-      statusCode: 404,
+      status: 404,
       message: "Album not found",
     })
   }

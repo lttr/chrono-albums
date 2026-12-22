@@ -8,6 +8,8 @@
 </template>
 
 <script setup lang="ts">
+import AlbumCard from "~/components/timeline/AlbumCard.vue"
+
 interface Album {
   id: string
   slug: string

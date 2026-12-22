@@ -11,13 +11,8 @@ export default defineNuxtConfig({
     "@lttr/nuxt-puleo",
     "@sentry/nuxt/module",
   ],
-  components: [
-    {
-      path: "~/components",
-      pathPrefix: false,
-    },
-  ],
-  devtools: { enabled: true },
+  components: { dirs: [] },
+  imports: { scan: false },
   css: ["~/assets/css/main.css"],
   site: {
     url: "https://chrono-albums.lttr.cz",
@@ -27,20 +22,23 @@ export default defineNuxtConfig({
     indexable: false,
   },
   colorMode: {
-    preference: "system",
-    fallback: "light",
     classPrefix: "is-",
     classSuffix: "",
   },
   sourcemap: {
     client: "hidden",
   },
+  future: {
+    compatibilityVersion: 5,
+  },
   experimental: {
-    typedPages: true,
+    staticRoutes: true,
+    strictRouteTypes: true,
     typescriptPlugin: true,
   },
-  compatibilityDate: "2025-12-01",
+  compatibilityDate: "2026-11-19",
   nitro: {
+    esbuild: { options: { target: "esnext" } },
     experimental: {
       tasks: true,
     },
