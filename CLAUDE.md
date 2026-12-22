@@ -6,20 +6,24 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 # Development
-nr dev              # Start dev server on http://localhost:3000
-nr build            # Production build
-nr verify           # Format + lint + typecheck (run before commits)
+vp run dev          # Start dev server on http://localhost:3000
+vp run build        # Production build
+vp run verify       # Full gate: format, lint, types, Vue lint, tests
+vp check --fix      # Format, lint and type-check scripts, with autofix
+vp run lint:vue     # ESLint for Vue templates, which vp check doesn't read
 
 # Database (SQLite via Drizzle)
-nr db:generate      # Generate migrations from schema changes
-nr db:migrate       # Apply migrations
-nr db:seed          # Seed with test data
-nr db:reset         # Reset database
-nr db:studio        # Open Drizzle Studio
+vp run db:generate  # Generate migrations from schema changes
+vp run db:migrate   # Apply migrations
+vp run db:seed      # Seed with test data
+vp run db:reset     # Reset database
+vp run db:studio    # Open Drizzle Studio
 
 # Testing
-nr test             # Run vitest
+vp test             # Run vitest
 ```
+
+Git hooks run `vp check --fix` on staged files before a commit, and Vue lint, typecheck and tests before a push.
 
 ## Architecture
 

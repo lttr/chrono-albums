@@ -1,0 +1,1 @@
+vp run lint:vue && vp run typecheck && vp test run

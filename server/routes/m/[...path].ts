@@ -3,8 +3,7 @@ import { eq } from "drizzle-orm"
 import { blob } from "hub:blob"
 import { db, schema } from "hub:db"
 
-const VALID_VARIANTS = ["thumb", "original", "poster"] as const
-type Variant = (typeof VALID_VARIANTS)[number]
+const VALID_VARIANTS = new Set(["thumb", "original", "poster"])
 
 export default defineEventHandler(async (event) => {
   const pathParam = getRouterParam(event, "path")
@@ -19,7 +18,7 @@ export default defineEventHandler(async (event) => {
   // Parse path: /m/{slug} or /m/{slug}/{variant}
   const pathParts = pathParam.split("/")
   const slug = pathParts[0]
-  const variantParam = pathParts[1] as Variant | undefined
+  const variantParam = pathParts[1]
 
   if (!slug) {
     throw createError({
@@ -29,7 +28,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Validate variant if provided
-  if (variantParam && !VALID_VARIANTS.includes(variantParam)) {
+  if (variantParam && !VALID_VARIANTS.has(variantParam)) {
     throw createError({
       statusCode: 404,
       statusMessage: "Invalid variant",

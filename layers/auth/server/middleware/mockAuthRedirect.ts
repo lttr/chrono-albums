@@ -6,4 +6,6 @@ export default defineEventHandler((event) => {
   if (isMockAuthEnabled() && getRequestURL(event).pathname === "/login") {
     return sendRedirect(event, "/admin", 302)
   }
+
+  return undefined
 })

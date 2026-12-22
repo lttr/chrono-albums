@@ -66,16 +66,17 @@ export default defineEventHandler(async (event) => {
     .orderBy(orderBy)
 
   // Transform to slug-based URLs (no internal paths exposed)
-  const mediaWithUrls = mediaItems.map((item) => ({
-    ...item,
-    thumbnailUrl: `/m/${item.slug}/thumb`,
-    fullUrl: `/m/${item.slug}`,
-    originalUrl: `/m/${item.slug}/original`,
-    // Video-specific URLs
-    posterUrl: item.kind === "video" ? `/m/${item.slug}/poster` : undefined,
-    // Convert processing state to boolean for frontend
-    processing: item.kind === "video" ? item.processing === 1 : undefined,
-  }))
+  const mediaWithUrls = mediaItems.map(({ processing, ...item }) =>
+    Object.assign(item, {
+      thumbnailUrl: `/m/${item.slug}/thumb`,
+      fullUrl: `/m/${item.slug}`,
+      originalUrl: `/m/${item.slug}/original`,
+      // Video-specific URLs
+      posterUrl: item.kind === "video" ? `/m/${item.slug}/poster` : undefined,
+      // Convert processing state to boolean for frontend
+      processing: item.kind === "video" ? processing === 1 : undefined,
+    }),
+  )
 
   return {
     album,

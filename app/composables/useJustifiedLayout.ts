@@ -81,7 +81,7 @@ export function useJustifiedLayout(
 
   // Calculate after mount when container has real width
   onMounted(() => {
-    nextTick(calculate)
+    void nextTick(calculate)
   })
 
   return {

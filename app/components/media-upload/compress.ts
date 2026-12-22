@@ -6,6 +6,7 @@ import {
 
 export async function compressJpeg(jpegBlob: Blob): Promise<Blob> {
   return new Promise((resolve, reject) => {
+    // oxlint-disable-next-line no-new -- compressorjs does its work in the constructor
     new Compressor(jpegBlob, {
       quality: TARGET_JPEG_QUALITY,
       retainExif: true,

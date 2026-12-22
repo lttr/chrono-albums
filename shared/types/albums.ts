@@ -6,7 +6,7 @@ const firstYear = 1968
 export const years = Array.from(
   Array(currentYear - firstYear + 1),
   (_, i) => firstYear + i,
-).reverse()
+).toReversed()
 
 export const months = Array.from(Array(12), (_, i) => i + 1)
 

@@ -16,7 +16,7 @@ export const MOCK_SESSION = {
 }
 
 export function isMockAuthEnabled() {
-  return useRuntimeConfig().public.mockAuth === true
+  return useRuntimeConfig().public.mockAuth
 }
 
 /**

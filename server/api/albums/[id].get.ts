@@ -63,12 +63,13 @@ export default defineEventHandler(async (event) => {
     .orderBy(orderBy)
 
   // Transform to slug-based URLs
-  const mediaWithUrls = mediaItems.map((item) => ({
-    ...item,
-    thumbnailUrl: `/m/${item.slug}/thumb`,
-    fullUrl: `/m/${item.slug}`,
-    originalUrl: `/m/${item.slug}/original`,
-  }))
+  const mediaWithUrls = mediaItems.map((item) =>
+    Object.assign(item, {
+      thumbnailUrl: `/m/${item.slug}/thumb`,
+      fullUrl: `/m/${item.slug}`,
+      originalUrl: `/m/${item.slug}/original`,
+    }),
+  )
 
   return {
     album,

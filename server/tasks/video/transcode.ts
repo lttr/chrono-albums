@@ -1,4 +1,4 @@
-import { defineTask, runTask } from "nitropack/runtime"
+import { defineTask } from "nitropack/runtime"
 import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { transcodeVideo } from "../../utils/video-transcoder"
@@ -8,6 +8,7 @@ import {
   failJob,
   getPendingJobCount,
 } from "../../utils/job-queue"
+import { startTranscoding } from "../../utils/video-jobs"
 
 export default defineTask({
   meta: {
@@ -78,7 +79,7 @@ export default defineTask({
     if (pendingCount > 0) {
       // Schedule next job with slight delay to prevent tight loop
       setTimeout(() => {
-        runTask("video:transcode")
+        startTranscoding()
       }, 1000)
     }
 

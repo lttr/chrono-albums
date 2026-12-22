@@ -7,6 +7,13 @@ interface VideoJob {
   webPath: string
 }
 
+/** Run the transcode task in the background; a failure is only logged. */
+export function startTranscoding() {
+  runTask("video:transcode").catch((error: unknown) => {
+    console.error("[video-jobs] Transcode task failed:", error)
+  })
+}
+
 /**
  * Enqueue video for transcoding
  * Uses SQLite-backed persistent queue
@@ -24,7 +31,7 @@ export async function enqueueTranscode(job: VideoJob): Promise<string> {
   )
 
   // Trigger immediate processing
-  runTask("video:transcode")
+  startTranscoding()
 
   return jobId
 }

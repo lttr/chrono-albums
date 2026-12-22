@@ -47,15 +47,18 @@ const error = useError()
 const menuOpen = ref(false)
 
 // Close menu on click outside
-onMounted(() => {
-  const handler = (e: MouseEvent) => {
-    const target = e.target as HTMLElement
-    if (!target.closest(".header-right")) {
-      menuOpen.value = false
-    }
+const closeMenuOnOutsideClick = (e: MouseEvent) => {
+  const target = e.target as HTMLElement
+  if (!target.closest(".header-right")) {
+    menuOpen.value = false
   }
-  document.addEventListener("click", handler)
-  onUnmounted(() => document.removeEventListener("click", handler))
+}
+
+onMounted(() => {
+  document.addEventListener("click", closeMenuOnOutsideClick)
+  onUnmounted(() =>
+    document.removeEventListener("click", closeMenuOnOutsideClick),
+  )
 })
 </script>
 

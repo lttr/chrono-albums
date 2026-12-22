@@ -41,8 +41,8 @@ export const media = sqliteTable(
     webPath: text("web_path"), // transcoded video path
   },
   (table) => [
-    index("idx_media_kind").on(table.kind!),
-    index("idx_media_albumId").on(table.albumId!),
+    index("idx_media_kind").on(table.kind),
+    index("idx_media_albumId").on(table.albumId),
   ],
 )
 

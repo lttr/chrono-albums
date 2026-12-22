@@ -70,7 +70,7 @@ const albumsByCategory = computed(() => {
     projectAlbums.value,
     (album) => album.categoryName || "Bez kategorie",
   )
-  return Object.entries(grouped).sort(([a], [b]) => {
+  return Object.entries(grouped).toSorted(([a], [b]) => {
     if (a === "Bez kategorie") {
       return 1
     }

@@ -1,4 +1,5 @@
 import { useAuth } from "~~/layers/auth/app/composables/useAuth"
+import { getLoginRedirect } from "~~/layers/auth/app/utils/redirect"
 
 export default defineNuxtRouteMiddleware(async (to) => {
   const { isLoggedIn } = await useAuth()
@@ -15,7 +16,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // Redirect logged-in users away from login page
   if (to.path === "/login" && isLoggedIn.value) {
-    const redirect = to.query.redirect as string | undefined
-    return navigateTo(redirect && redirect !== "/" ? redirect : "/admin")
+    return navigateTo(getLoginRedirect(to.query))
   }
+
+  return undefined
 })

@@ -43,7 +43,7 @@ export async function useAccess() {
     isLoggedIn,
     (loggedIn) => {
       if (loggedIn) {
-        fetchMemberships()
+        void fetchMemberships()
       } else {
         state.value.memberships = []
       }

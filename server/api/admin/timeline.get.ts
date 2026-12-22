@@ -111,7 +111,7 @@ export default defineEventHandler(async (event) => {
 
   return {
     years: [...yearMap.entries()]
-      .sort((a, b) => b[0] - a[0])
-      .map(([year, albums]) => ({ year, albums })),
+      .toSorted((a, b) => b[0] - a[0])
+      .map(([year, yearAlbums]) => ({ year, albums: yearAlbums })),
   }
 })

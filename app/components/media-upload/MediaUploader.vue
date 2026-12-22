@@ -99,6 +99,7 @@ async function processWithLimit<T>(
     })
     executing.push(p)
     if (executing.length >= limit) {
+      // oxlint-disable-next-line no-await-in-loop -- waiting here is what limits the concurrency
       await Promise.race(executing)
     }
   }

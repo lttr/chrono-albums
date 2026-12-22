@@ -51,6 +51,10 @@ export default defineNuxtConfig({
     db: "sqlite",
     blob: true,
   },
+  typescript: {
+    appTsConfig: { include: ["../tests/**/*"] },
+    serverTsConfig: { include: ["../scripts/**/*"] },
+  },
   aiReady: false,
   eslint: {
     config: {

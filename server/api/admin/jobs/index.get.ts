@@ -1,23 +1,22 @@
-import { defineEventHandler, getQuery } from "nuxt/server"
+import { createError, defineEventHandler, getQuery } from "nuxt/server"
 import { sql, desc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
 export default defineEventHandler(async (event) => {
   // TODO: Add auth check for admin role
   const query = getQuery(event)
-  const status = query.status as string | undefined
+  const status = schema.job.status.enumValues.find((s) => s === query.status)
+
+  if (query.status && !status) {
+    throw createError({ status: 400, message: "Unknown job status" })
+  }
 
   let jobs
   if (status) {
     jobs = await db
       .select()
       .from(schema.job)
-      .where(
-        eq(
-          schema.job.status,
-          status as (typeof schema.job.status.enumValues)[number],
-        ),
-      )
+      .where(eq(schema.job.status, status))
       .orderBy(desc(schema.job.createdAt))
       .limit(100)
   } else {

@@ -102,7 +102,7 @@ const sortedMedia = computed(() => {
   }
 
   // Need to re-sort client-side
-  return [...media].sort((a, b) => {
+  return media.toSorted((a, b) => {
     if (effectiveSortOrder.value === "name") {
       return (a.originalName ?? a.fileName ?? "").localeCompare(
         b.originalName ?? b.fileName ?? "",

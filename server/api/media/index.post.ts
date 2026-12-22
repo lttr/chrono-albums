@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
 
     // Enqueue video transcoding after media record exists
     if (body.kind === "video" && body.originalPath) {
-      enqueueTranscode({
+      await enqueueTranscode({
         mediaId: body.id,
         originalPath: body.originalPath,
         webPath: `videos/${body.id}.mp4`,

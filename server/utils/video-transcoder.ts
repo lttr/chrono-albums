@@ -44,6 +44,7 @@ export async function transcodeVideo(options: TranscodeOptions): Promise<void> {
     // Stream to temp file
     const webStream = originalBlob.stream()
     const nodeStream = Readable.fromWeb(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the DOM and node:stream/web types of one runtime class differ
       webStream as Parameters<typeof Readable.fromWeb>[0],
     )
     await pipeline(nodeStream, createWriteStream(inputPath))
@@ -114,6 +115,7 @@ export async function cleanupOrphanedTempFiles(): Promise<number> {
   try {
     const files = await readdir(VIDEO_TEMP_DIR)
 
+    /* oxlint-disable no-await-in-loop -- background cleanup, one file at a time */
     for (const file of files) {
       const filePath = join(VIDEO_TEMP_DIR, file)
       try {
@@ -127,6 +129,7 @@ export async function cleanupOrphanedTempFiles(): Promise<number> {
         // Ignore individual file errors
       }
     }
+    /* oxlint-enable no-await-in-loop */
   } catch (error) {
     console.error("[transcode] Failed to cleanup temp files:", error)
   }

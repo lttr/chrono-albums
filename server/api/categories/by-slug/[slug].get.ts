@@ -113,7 +113,7 @@ export default defineEventHandler(async (event) => {
   const coverMap = new Map<string, { slug: string; lqip: string | null }>()
   for (const [albumId, media] of mediaByAlbum) {
     const sortOrder = albumSortOrder.get(albumId) ?? "date"
-    const sorted = [...media].sort((a, b) => {
+    const sorted = media.toSorted((a, b) => {
       if (sortOrder === "name") {
         return a.fileName.localeCompare(b.fileName)
       }

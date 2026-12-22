@@ -175,6 +175,7 @@ async function main() {
   } = schema
 
   await seed(
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- drizzle-seed does not accept the libsql driver type
     db as unknown as BaseSQLiteDatabase<"async", unknown>,
     seedSchema,
   ).refine((f) => ({
@@ -219,13 +220,16 @@ async function main() {
 
   // Put all images in first album for testing justified grid
   const testAlbum = albums[0]
+  if (!testAlbum) {
+    throw new Error("No albums were seeded")
+  }
 
   console.log(
     `Seeding ${imageFiles.length} media items into album "${testAlbum.title}"...`,
   )
 
-  for (let i = 0; i < imageFiles.length; i++) {
-    const fileName = imageFiles[i]!
+  /* oxlint-disable no-await-in-loop -- one image at a time keeps sharp memory low */
+  for (const fileName of imageFiles) {
     const input = await readFile(join(FIXTURES_DIR, fileName))
     const id = crypto.randomUUID()
 
@@ -249,17 +253,18 @@ async function main() {
     })
     console.log(`  Created media: ${fileName}`)
   }
+  /* oxlint-enable no-await-in-loop */
 
   // Create project memberships for mock user
   // Owner of first 2 projects, member of 3rd
   const projects = await db.select().from(schema.project)
-  for (let i = 0; i < projects.length; i++) {
-    await db.insert(schema.projectMembership).values({
+  await db.insert(schema.projectMembership).values(
+    projects.map((project, i) => ({
       userId: MOCK_USER.id,
-      projectId: projects[i].id,
-      role: i < 2 ? "owner" : "member",
-    })
-  }
+      projectId: project.id,
+      role: i < 2 ? ("owner" as const) : ("member" as const),
+    })),
+  )
   console.log("Mock user memberships created (owner: 2, member: 1)")
 
   console.log("Database seeded successfully!")

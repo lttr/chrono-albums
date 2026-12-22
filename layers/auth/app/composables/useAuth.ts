@@ -1,4 +1,5 @@
 import { createAuthClient } from "better-auth/vue"
+import { getLoginRedirect } from "~~/layers/auth/app/utils/redirect"
 import { MOCK_USER } from "~~/shared/constants/mockAuth"
 
 let authClient: ReturnType<typeof createAuthClient> | null = null
@@ -26,10 +27,7 @@ export async function useAuth() {
       isLoggedIn: computed(() => true),
       signInWithGoogle: async () => {
         const route = useRoute()
-        const redirectTo = route.query.redirect as string | undefined
-        const callbackURL =
-          redirectTo && redirectTo !== "/" ? redirectTo : "/admin"
-        await navigateTo(callbackURL)
+        await navigateTo(getLoginRedirect(route.query))
       },
       signOut: async () => {
         await navigateTo("/login")
@@ -46,13 +44,10 @@ export async function useAuth() {
 
   async function signInWithGoogle() {
     const route = useRoute()
-    const redirectTo = route.query.redirect as string | undefined
-    // Default to /admin if on homepage or no redirect specified
-    const callbackURL = redirectTo && redirectTo !== "/" ? redirectTo : "/admin"
 
     await client.signIn.social({
       provider: "google",
-      callbackURL,
+      callbackURL: getLoginRedirect(route.query),
     })
   }
 

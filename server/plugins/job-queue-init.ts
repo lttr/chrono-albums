@@ -1,5 +1,6 @@
-import { defineNitroPlugin, runTask } from "nitropack/runtime"
+import { defineNitroPlugin } from "nitropack/runtime"
 import { recoverStuckJobs, getPendingJobCount } from "../utils/job-queue"
+import { startTranscoding } from "../utils/video-jobs"
 
 export default defineNitroPlugin(async () => {
   // Give server time to fully initialize
@@ -15,7 +16,7 @@ export default defineNitroPlugin(async () => {
 
       // Start processing if there are pending jobs
       if (pending > 0) {
-        runTask("video:transcode")
+        startTranscoding()
       }
     } catch (error) {
       console.error("[job-queue] Failed to initialize:", error)

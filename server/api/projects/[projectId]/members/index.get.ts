@@ -63,7 +63,10 @@ export default defineEventHandler(async (event): Promise<ProjectMember[]> => {
     .where(eq(schema.projectMembership.projectId, projectId))
 
   return members.map((m) => ({
-    ...m,
+    userId: m.userId,
+    name: m.name,
+    email: m.email,
+    role: m.role,
     createdAt: m.createdAt.getTime(),
   }))
 })

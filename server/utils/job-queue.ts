@@ -209,6 +209,7 @@ export async function cleanupFailedJobBlobs() {
     )
 
   let cleaned = 0
+  /* oxlint-disable no-await-in-loop -- background cleanup, one job at a time */
   for (const failedJob of oldFailedJobs) {
     try {
       // Delete the original video blob
@@ -222,6 +223,7 @@ export async function cleanupFailedJobBlobs() {
       console.error(`[job-queue] Failed to cleanup job ${failedJob.id}:`, error)
     }
   }
+  /* oxlint-enable no-await-in-loop */
 
   if (cleaned > 0) {
     console.log(`[job-queue] Cleaned up ${cleaned} failed job blobs`)

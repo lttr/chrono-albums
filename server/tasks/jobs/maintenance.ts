@@ -1,4 +1,4 @@
-import { defineTask, runTask } from "nitropack/runtime"
+import { defineTask } from "nitropack/runtime"
 import {
   recoverStuckJobs,
   cleanupOldJobs,
@@ -6,6 +6,7 @@ import {
   getPendingJobCount,
 } from "../../utils/job-queue"
 import { cleanupOrphanedTempFiles } from "../../utils/video-transcoder"
+import { startTranscoding } from "../../utils/video-jobs"
 
 export default defineTask({
   meta: {
@@ -22,7 +23,7 @@ export default defineTask({
 
     // If we recovered jobs, trigger processing
     if (recovered > 0) {
-      runTask("video:transcode")
+      startTranscoding()
     }
 
     return {

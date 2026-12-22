@@ -106,6 +106,14 @@ const route = useRoute()
 const isDesktop = ref(true)
 const showSidebar = computed(() => isDesktop.value || sidebarOpen.value)
 
+// Close menu on click outside
+const closeMenuOnOutsideClick = (e: MouseEvent) => {
+  const target = e.target as HTMLElement
+  if (!target.closest(".header-right")) {
+    menuOpen.value = false
+  }
+}
+
 onMounted(() => {
   const mediaQuery = window.matchMedia("(min-width: 768px)")
   isDesktop.value = mediaQuery.matches
@@ -119,15 +127,10 @@ onMounted(() => {
   mediaQuery.addEventListener("change", handler)
   onUnmounted(() => mediaQuery.removeEventListener("change", handler))
 
-  // Close menu on click outside
-  const menuHandler = (e: MouseEvent) => {
-    const target = e.target as HTMLElement
-    if (!target.closest(".header-right")) {
-      menuOpen.value = false
-    }
-  }
-  document.addEventListener("click", menuHandler)
-  onUnmounted(() => document.removeEventListener("click", menuHandler))
+  document.addEventListener("click", closeMenuOnOutsideClick)
+  onUnmounted(() =>
+    document.removeEventListener("click", closeMenuOnOutsideClick),
+  )
 })
 
 // Close sidebar on route change

@@ -140,7 +140,7 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
     } else {
       // Video: extract poster, store original, enqueue transcoding
       const id = uploadData.id
-      const ext = getVideoExtension(uploadData.mimeType!)
+      const ext = getVideoExtension(uploadData.mimeType)
 
       // Write upload to temp file (avoids holding in memory)
       const tempDir = await ensureTempDir()

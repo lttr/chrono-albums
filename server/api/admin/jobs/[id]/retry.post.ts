@@ -1,7 +1,7 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
-import { runTask } from "nitropack/runtime"
 import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { startTranscoding } from "~~/server/utils/video-jobs"
 
 export default defineEventHandler(async (event) => {
   // TODO: Add auth check for admin role
@@ -28,7 +28,7 @@ export default defineEventHandler(async (event) => {
   }
 
   // Trigger processing
-  runTask("video:transcode")
+  startTranscoding()
 
   return updated
 })
