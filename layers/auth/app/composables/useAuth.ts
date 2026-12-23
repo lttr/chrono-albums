@@ -37,7 +37,11 @@ export async function useAuth() {
 
   // Real auth mode
   const client = getAuthClient()
-  const { data: session } = await client.useSession(useFetch)
+  // During SSR, useFetch passes the session cookie on only to relative URLs,
+  // and the auth client asks for an absolute one
+  const { data: session } = await client.useSession((_url, options) =>
+    useFetch("/api/auth/get-session", options),
+  )
 
   const isLoggedIn = computed(() => !!session.value?.user)
   const user = computed(() => session.value?.user ?? null)
