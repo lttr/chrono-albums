@@ -13,12 +13,15 @@ interface AccessState {
 }
 
 export async function useAccess() {
-  const { user, isLoggedIn } = await useAuth()
-
+  // The Nuxt context is lost after the first await, so these come before it
+  const nuxtApp = useNuxtApp()
+  const requestFetch = useRequestFetch()
   const state = useState<AccessState>("access", () => ({
     memberships: [],
     loading: false,
   }))
+
+  const { user, isLoggedIn } = await useAuth()
 
   // Fetch memberships when user logs in
   async function fetchMemberships() {
@@ -29,7 +32,7 @@ export async function useAccess() {
 
     state.value.loading = true
     try {
-      const data = await $fetch("/api/user/memberships")
+      const data = await requestFetch("/api/user/memberships")
       state.value.memberships = data
     } catch {
       state.value.memberships = []
@@ -39,17 +42,12 @@ export async function useAccess() {
   }
 
   // Watch for login state changes
-  watch(
-    isLoggedIn,
-    (loggedIn) => {
-      if (loggedIn) {
-        void fetchMemberships()
-      } else {
-        state.value.memberships = []
-      }
-    },
-    { immediate: true },
-  )
+  watch(isLoggedIn, () => void fetchMemberships())
+
+  // On hydration the state already comes from the server
+  if (!nuxtApp.isHydrating) {
+    await fetchMemberships()
+  }
 
   function getProjectRole(projectId: string): ProjectRole | null {
     const membership = state.value.memberships.find(
