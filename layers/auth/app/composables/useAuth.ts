@@ -13,6 +13,15 @@ function getAuthClient() {
   return authClient
 }
 
+// Middleware, layout and page each call useAuth, so one server render asks for
+// the session several times. Reuse the first answer, also when it is null.
+const serverCache = import.meta.server
+  ? {
+      getCachedData: (key: string, nuxtApp: ReturnType<typeof useNuxtApp>) =>
+        nuxtApp.payload.data[key],
+    }
+  : {}
+
 export async function useAuth() {
   const config = useRuntimeConfig()
 
@@ -40,7 +49,7 @@ export async function useAuth() {
   // During SSR, useFetch passes the session cookie on only to relative URLs,
   // and the auth client asks for an absolute one
   const { data: session } = await client.useSession((_url, options) =>
-    useFetch("/api/auth/get-session", options),
+    useFetch("/api/auth/get-session", { ...options, ...serverCache }),
   )
 
   const isLoggedIn = computed(() => !!session.value?.user)

@@ -4,7 +4,7 @@ import {
   getRouterParam,
   readValidatedBody,
 } from "nuxt/server"
-import { getAuthSession } from "~~/server/utils/mockAuth"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "hub:db"
@@ -14,13 +14,7 @@ const updateSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  const session = await getAuthSession(event)
-  if (!session?.user) {
-    throw createError({
-      status: 401,
-      message: "Unauthorized",
-    })
-  }
+  await requireAuthSession(event)
 
   const id = getRouterParam(event, "id")
   if (!id) {

@@ -100,14 +100,15 @@ const route = useRoute("admin-projects-projectId-team")
 const projectId = computed(() => route.params.projectId)
 
 const { user } = await useAuth()
-const { canInviteMembers, canRemoveMembers } = await useProjectAccess(projectId)
 
-const currentUserId = computed(() => user.value?.id)
-
-// Fetch members from API
+// Not awaited, so it loads in parallel with the memberships below
 const { data: members, refresh: refreshMembers } = useFetch<ProjectMember[]>(
   () => `/api/projects/${projectId.value}/members`,
 )
+
+const { canInviteMembers, canRemoveMembers } = await useProjectAccess(projectId)
+
+const currentUserId = computed(() => user.value?.id)
 
 const showInviteModal = ref(false)
 const inviteEmail = ref("")

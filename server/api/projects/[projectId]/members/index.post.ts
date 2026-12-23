@@ -4,7 +4,7 @@ import {
   getRouterParam,
   readBody,
 } from "nuxt/server"
-import { getAuthSession } from "~~/server/utils/mockAuth"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { z } from "zod/v4"
@@ -23,14 +23,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const session = await getAuthSession(event)
-
-  if (!session?.user) {
-    throw createError({
-      status: 401,
-      message: "Unauthorized",
-    })
-  }
+  const session = await requireAuthSession(event)
 
   // Check if user is owner of this project
   const userMembership = await db

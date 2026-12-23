@@ -1,5 +1,5 @@
-import { defineEventHandler, createError } from "nuxt/server"
-import { getAuthSession } from "~~/server/utils/mockAuth"
+import { defineEventHandler } from "nuxt/server"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { desc } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import type { Category } from "~~/shared/types/db"
@@ -7,13 +7,7 @@ import type { Category } from "~~/shared/types/db"
 export type GetCategory = Pick<Category, "id" | "name" | "slug" | "projectId">
 
 export default defineEventHandler(async (event): Promise<GetCategory[]> => {
-  const session = await getAuthSession(event)
-  if (!session?.user) {
-    throw createError({
-      status: 401,
-      message: "Unauthorized",
-    })
-  }
+  await requireAuthSession(event)
 
   const data = await db
     .select({

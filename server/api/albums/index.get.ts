@@ -1,16 +1,10 @@
 import { defineEventHandler, createError } from "nuxt/server"
-import { getAuthSession } from "~~/server/utils/mockAuth"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { count, desc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
 export default defineEventHandler(async (event) => {
-  const session = await getAuthSession(event)
-  if (!session?.user) {
-    throw createError({
-      status: 401,
-      message: "Unauthorized",
-    })
-  }
+  await requireAuthSession(event)
 
   const data = await db
     .select({

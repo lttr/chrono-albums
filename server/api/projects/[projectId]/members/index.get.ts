@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
-import { getAuthSession } from "~~/server/utils/mockAuth"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -21,14 +21,7 @@ export default defineEventHandler(async (event): Promise<ProjectMember[]> => {
     })
   }
 
-  const session = await getAuthSession(event)
-
-  if (!session?.user) {
-    throw createError({
-      status: 401,
-      message: "Unauthorized",
-    })
-  }
+  const session = await requireAuthSession(event)
 
   // Check if user has access to this project
   const userMembership = await db
