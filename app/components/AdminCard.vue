@@ -1,8 +1,11 @@
 <template>
-  <component :is="to ? NuxtLink : 'div'" :to class="admin-card">
+  <div class="admin-card">
     <div class="card-header">
       <div class="card-title-row">
-        <strong class="card-title">{{ title }}</strong>
+        <strong class="card-title">
+          <NuxtLink v-if="to" :to class="card-link">{{ title }}</NuxtLink>
+          <template v-else>{{ title }}</template>
+        </strong>
         <span v-if="badge" class="card-badge">{{ badge }}</span>
       </div>
       <slot name="subtitle" />
@@ -15,7 +18,7 @@
     <div v-if="$slots.actions" class="card-actions">
       <slot name="actions" />
     </div>
-  </component>
+  </div>
 </template>
 
 <script lang="ts" setup>
@@ -26,8 +29,6 @@ defineProps<{
   badge?: string
   to?: RouteLocationRaw
 }>()
-
-const NuxtLink = resolveComponent("NuxtLink")
 </script>
 
 <style scoped>
@@ -40,8 +41,6 @@ const NuxtLink = resolveComponent("NuxtLink")
   background: var(--surface-0);
   border: var(--border-1);
   border-radius: var(--radius-2);
-  text-decoration: none;
-  color: inherit;
   transition: background-color 0.15s;
 }
 
@@ -70,6 +69,19 @@ const NuxtLink = resolveComponent("NuxtLink")
   white-space: nowrap;
 }
 
+/* The whole card is clickable, without nesting the action links in a link */
+.card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
 .card-badge {
   flex-shrink: 0;
   color: var(--text-color-2);
@@ -84,6 +96,8 @@ const NuxtLink = resolveComponent("NuxtLink")
 }
 
 .card-actions {
+  position: relative;
+  align-self: flex-start;
   display: flex;
   gap: var(--space-2);
   margin-top: auto;
