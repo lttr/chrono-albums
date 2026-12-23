@@ -1,11 +1,14 @@
 import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { db, schema } from "hub:db"
 import { categoryInsertSchema } from "~~/server/db/schema"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { generateSlug } from "~~/server/utils/slug"
 
 export default defineEventHandler(async (event) => {
+  await requireAuthSession(event)
+  const body = await readValidatedBody(event, categoryInsertSchema)
+
   try {
-    const body = await readValidatedBody(event, categoryInsertSchema)
     const result = await db
       .insert(schema.category)
       .values({ ...body, id: crypto.randomUUID(), slug: generateSlug() })

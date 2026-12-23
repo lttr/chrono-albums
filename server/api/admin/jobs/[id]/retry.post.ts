@@ -1,10 +1,12 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { startTranscoding } from "~~/server/utils/video-jobs"
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add auth check for admin role
+  await requireAuthSession(event)
+
   const id = getRouterParam(event, "id")
   if (!id) {
     throw createError({ status: 400, message: "Job ID required" })

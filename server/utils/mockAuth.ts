@@ -1,5 +1,4 @@
-import { useRuntimeConfig } from "nuxt/server"
-import type { RequestEvent } from "nuxt/server"
+import { createError, useRuntimeConfig } from "nuxt/server"
 import { auth } from "~~/layers/auth/server/utils/auth"
 import { MOCK_USER } from "~~/shared/constants/mockAuth"
 
@@ -15,6 +14,10 @@ export const MOCK_SESSION = {
   },
 }
 
+interface EventWithHeaders {
+  req: Pick<Request, "headers">
+}
+
 export function isMockAuthEnabled() {
   return useRuntimeConfig().public.mockAuth
 }
@@ -22,9 +25,18 @@ export function isMockAuthEnabled() {
 /**
  * Get the current auth session, using mock session when NUXT_PUBLIC_MOCK_AUTH=true
  */
-export async function getAuthSession(event: RequestEvent) {
+export async function getAuthSession(event: EventWithHeaders) {
   if (isMockAuthEnabled()) {
     return MOCK_SESSION
   }
   return auth.api.getSession({ headers: event.req.headers })
+}
+
+/** Get the current auth session, or respond with 401 when there is none. */
+export async function requireAuthSession(event: EventWithHeaders) {
+  const session = await getAuthSession(event)
+  if (!session?.user) {
+    throw createError({ status: 401, message: "Unauthorized" })
+  }
+  return session
 }

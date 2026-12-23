@@ -1,13 +1,16 @@
 import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { db, schema } from "hub:db"
 import { albumInsertSchema } from "~~/server/db/schema"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { generateSlug } from "~~/server/utils/slug"
 
 const AlbumCreateSchema = albumInsertSchema
 
 export default defineEventHandler(async (event) => {
+  await requireAuthSession(event)
+  const body = await readValidatedBody(event, AlbumCreateSchema)
+
   try {
-    const body = await readValidatedBody(event, AlbumCreateSchema)
     const slug = generateSlug()
 
     await db

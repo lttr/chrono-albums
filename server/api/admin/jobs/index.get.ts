@@ -1,9 +1,11 @@
 import { createError, defineEventHandler, getQuery } from "nuxt/server"
 import { sql, desc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 
 export default defineEventHandler(async (event) => {
-  // TODO: Add auth check for admin role
+  await requireAuthSession(event)
+
   const query = getQuery(event)
   const status = schema.job.status.enumValues.find((s) => s === query.status)
 

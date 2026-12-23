@@ -1,5 +1,5 @@
 ---
-status: not-started
+status: in-progress
 references:
   - "Upgrade: branch upgrade/2026-12-22, commits 1c9b517..dd0226b"
 ---
@@ -17,7 +17,7 @@ Reasons for the order:
 
 ## 1. Upgrade on main
 
-- [ ] Done
+- [x] Done
 
 The 10 upgrade commits are on `upgrade/2026-12-22` only. Local `main` is also 2 commits ahead of `origin/main`.
 
@@ -27,7 +27,7 @@ The old Coolify setup (Nixpacks) can't build this version. If Coolify deploys on
 
 ## 2. Login required on all write and admin routes
 
-- [ ] Done
+- [x] Done
 
 These routes don't check who is calling, so anyone who knows the URL can write data and fill the disk:
 

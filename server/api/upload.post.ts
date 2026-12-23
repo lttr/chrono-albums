@@ -16,6 +16,7 @@ import {
   MAX_VIDEO_SIZE_BYTES,
 } from "~~/shared/types/media"
 import type { MediaUploadData } from "../types/media"
+import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { generateVariants } from "../utils/image-variants"
 import {
   extractVideoPoster,
@@ -40,6 +41,9 @@ export interface UploadResponse {
 }
 
 export default defineEventHandler(async (event): Promise<UploadResponse> => {
+  // Before the body is read, so a rejected upload costs nothing
+  await requireAuthSession({ req: { headers: event.headers } })
+
   const parts = await readMultipartFormData(event)
 
   if (!parts || parts.length === 0) {
