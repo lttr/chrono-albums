@@ -1,5 +1,5 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
-import { requireAuthSession } from "~~/server/utils/mockAuth"
+import { requireProjectOwner } from "~~/server/utils/projectAccess"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -14,26 +14,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const session = await requireAuthSession(event)
-
-  // Check if user is owner of this project
-  const userMembership = await db
-    .select()
-    .from(schema.projectMembership)
-    .where(
-      and(
-        eq(schema.projectMembership.projectId, projectId),
-        eq(schema.projectMembership.userId, session.user.id),
-      ),
-    )
-    .get()
-
-  if (!userMembership || userMembership.role !== "owner") {
-    throw createError({
-      status: 403,
-      message: "Only project owners can remove members",
-    })
-  }
+  const session = await requireProjectOwner(event, projectId)
 
   // Cannot remove yourself
   if (userId === session.user.id) {

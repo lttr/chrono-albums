@@ -1,10 +1,14 @@
 import {
   defineEventHandler,
   createError,
+  getQuery,
   readMultipartFormData,
   H3Error,
 } from "h3"
+import { eq } from "drizzle-orm"
+import { z } from "zod"
 import { blob } from "hub:blob"
+import { db, schema } from "hub:db"
 import { createWriteStream } from "fs"
 import { readFile } from "fs/promises"
 import { pipeline } from "stream/promises"
@@ -17,6 +21,7 @@ import {
 } from "~~/shared/types/media"
 import type { MediaUploadData } from "../types/media"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
+import { requireAlbumMember } from "~~/server/utils/projectAccess"
 import { generateVariants } from "../utils/image-variants"
 import {
   extractVideoPoster,
@@ -42,7 +47,14 @@ export interface UploadResponse {
 
 export default defineEventHandler(async (event): Promise<UploadResponse> => {
   // Before the body is read, so a rejected upload costs nothing
-  await requireAuthSession({ req: { headers: event.headers } })
+  const authEvent = { req: { headers: event.headers } }
+  await requireAuthSession(authEvent)
+
+  const { albumId } = getQuery(event)
+  if (typeof albumId !== "string" || !albumId) {
+    throw createError({ statusCode: 400, statusMessage: "No album id" })
+  }
+  await requireAlbumMember(authEvent, albumId)
 
   const parts = await readMultipartFormData(event)
 
@@ -106,6 +118,21 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
 
   if (!uploadData.id) {
     throw createError({ statusCode: 400, statusMessage: "No file id" })
+  }
+
+  // The ID becomes part of the file paths
+  if (!z.uuid().safeParse(uploadData.id).success) {
+    throw createError({ statusCode: 400, statusMessage: "Invalid file id" })
+  }
+
+  // Otherwise the upload would overwrite the files of existing media
+  const existing = await db
+    .select({ id: schema.media.id })
+    .from(schema.media)
+    .where(eq(schema.media.id, uploadData.id))
+    .get()
+  if (existing) {
+    throw createError({ statusCode: 409, statusMessage: "File id is taken" })
   }
 
   const isImage = uploadData.mimeType.startsWith("image")

@@ -1,6 +1,7 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { asc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { requireAlbumMember } from "~~/server/utils/projectAccess"
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id")
@@ -11,6 +12,8 @@ export default defineEventHandler(async (event) => {
       message: "Album ID is required",
     })
   }
+
+  await requireAlbumMember(event, id)
 
   const albumDetails = await db
     .select({

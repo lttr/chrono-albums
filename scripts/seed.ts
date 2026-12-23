@@ -19,6 +19,14 @@ const MOCK_USER = {
   image: null,
 }
 
+const OTHER_USER = {
+  id: "mock-user-002",
+  name: "Other User",
+  email: "other@localhost",
+  emailVerified: true,
+  image: null,
+}
+
 const currentYear = new Date().getFullYear()
 const firstYear = 1968
 
@@ -149,15 +157,9 @@ async function main() {
   await db.delete(schema.verification)
   await db.delete(schema.user)
 
-  // Insert mock user
-  await db.insert(schema.user).values({
-    id: MOCK_USER.id,
-    name: MOCK_USER.name,
-    email: MOCK_USER.email,
-    emailVerified: MOCK_USER.emailVerified,
-    image: MOCK_USER.image,
-  })
-  console.log("Mock user created:", MOCK_USER.email)
+  // Insert mock user, and a second one to own a project the first is member of
+  await db.insert(schema.user).values([MOCK_USER, OTHER_USER])
+  console.log("Users created:", MOCK_USER.email, OTHER_USER.email)
 
   // Cast db for drizzle-seed compatibility
   // Only the seeded tables; the relations tell drizzle-seed their foreign keys
@@ -252,14 +254,17 @@ async function main() {
   /* oxlint-enable no-await-in-loop */
 
   // Create project memberships for mock user
-  // Owner of first 2 projects, member of 3rd
+  // Owner of first 2 projects, member of 3rd, which the other user owns
   const projects = await db.select().from(schema.project)
   await db.insert(schema.projectMembership).values(
-    projects.map((project, i) => ({
-      userId: MOCK_USER.id,
-      projectId: project.id,
-      role: i < 2 ? ("owner" as const) : ("member" as const),
-    })),
+    projects.flatMap(({ id: projectId }, i) =>
+      i < 2
+        ? [{ userId: MOCK_USER.id, projectId, role: "owner" as const }]
+        : [
+            { userId: MOCK_USER.id, projectId, role: "member" as const },
+            { userId: OTHER_USER.id, projectId, role: "owner" as const },
+          ],
+    ),
   )
   console.log("Mock user memberships created (owner: 2, member: 1)")
 

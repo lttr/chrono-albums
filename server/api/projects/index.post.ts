@@ -5,22 +5,24 @@ import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { generateSlug } from "~~/server/utils/slug"
 
 export default defineEventHandler(async (event) => {
-  await requireAuthSession(event)
+  const session = await requireAuthSession(event)
   const body = await readValidatedBody(event, projectInsertSchema)
 
   try {
-    const result = await db
-      .insert(schema.project)
-      .values({ ...body, id: crypto.randomUUID(), slug: generateSlug() })
-      .returning({
-        id: schema.project.id,
-      })
-    const inserted = result[0]
-    if (!inserted) {
-      throw new Error("Insert returned no result")
-    }
+    const id = crypto.randomUUID()
+
+    // A batch is one transaction, so no project is left without an owner
+    await db.batch([
+      db.insert(schema.project).values({ ...body, id, slug: generateSlug() }),
+      db.insert(schema.projectMembership).values({
+        userId: session.user.id,
+        projectId: id,
+        role: "owner",
+      }),
+    ])
+
     return {
-      id: inserted.id,
+      id,
       success: true,
     }
   } catch (error) {

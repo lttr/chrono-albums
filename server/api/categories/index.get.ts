@@ -1,15 +1,16 @@
 import { defineEventHandler } from "nuxt/server"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
-import { desc } from "drizzle-orm"
+import { projectIdsOfUser } from "~~/server/utils/projectAccess"
+import { desc, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import type { Category } from "~~/shared/types/db"
 
 export type GetCategory = Pick<Category, "id" | "name" | "slug" | "projectId">
 
 export default defineEventHandler(async (event): Promise<GetCategory[]> => {
-  await requireAuthSession(event)
+  const session = await requireAuthSession(event)
 
-  const data = await db
+  return db
     .select({
       id: schema.category.id,
       name: schema.category.name,
@@ -17,7 +18,8 @@ export default defineEventHandler(async (event): Promise<GetCategory[]> => {
       projectId: schema.category.projectId,
     })
     .from(schema.category)
+    .where(
+      inArray(schema.category.projectId, projectIdsOfUser(session.user.id)),
+    )
     .orderBy(desc(schema.category.createdAt))
-
-  return data
 })

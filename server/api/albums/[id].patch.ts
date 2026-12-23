@@ -4,7 +4,7 @@ import {
   getRouterParam,
   readValidatedBody,
 } from "nuxt/server"
-import { requireAuthSession } from "~~/server/utils/mockAuth"
+import { requireAlbumMember } from "~~/server/utils/projectAccess"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
 import { db, schema } from "hub:db"
@@ -14,8 +14,6 @@ const updateSchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAuthSession(event)
-
   const id = getRouterParam(event, "id")
   if (!id) {
     throw createError({
@@ -23,6 +21,8 @@ export default defineEventHandler(async (event) => {
       message: "Album ID is required",
     })
   }
+
+  await requireAlbumMember(event, id)
 
   const body = await readValidatedBody(event, updateSchema)
 

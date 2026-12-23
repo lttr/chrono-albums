@@ -96,7 +96,7 @@ There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test p
 
 ## 8. Project permissions enforced
 
-- [ ] Done
+- [x] Done
 
 `docs/permissions.md` describes owner and member roles, but the server enforces them only on the member routes. Today:
 
@@ -107,7 +107,7 @@ There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test p
 - Creating a project doesn't record its owner, so its creator can't invite anyone.
 - Jobs belong to no role. The docs define no global admin.
 
-**To decide:** who becomes owner of existing projects without one, and who may see and retry jobs.
+**Decided:** the oldest user account becomes owner of projects without one, through migration `0006_careless_violations.sql`. Owners and members see and retry the jobs of their own projects.
 
 **Done when:** every admin read and write follows the table in `docs/permissions.md`, creating a project makes its creator the owner, every existing project has exactly one owner, and tests cover owner, member and outsider.
 

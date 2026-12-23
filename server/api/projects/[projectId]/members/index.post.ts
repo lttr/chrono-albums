@@ -4,7 +4,7 @@ import {
   getRouterParam,
   readBody,
 } from "nuxt/server"
-import { requireAuthSession } from "~~/server/utils/mockAuth"
+import { requireProjectOwner } from "~~/server/utils/projectAccess"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { z } from "zod/v4"
@@ -23,26 +23,7 @@ export default defineEventHandler(async (event) => {
     })
   }
 
-  const session = await requireAuthSession(event)
-
-  // Check if user is owner of this project
-  const userMembership = await db
-    .select()
-    .from(schema.projectMembership)
-    .where(
-      and(
-        eq(schema.projectMembership.projectId, projectId),
-        eq(schema.projectMembership.userId, session.user.id),
-      ),
-    )
-    .get()
-
-  if (!userMembership || userMembership.role !== "owner") {
-    throw createError({
-      status: 403,
-      message: "Only project owners can invite members",
-    })
-  }
+  await requireProjectOwner(event, projectId)
 
   // Parse and validate body
   const body = await readBody(event)

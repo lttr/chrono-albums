@@ -1,6 +1,6 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
-import { requireAuthSession } from "~~/server/utils/mockAuth"
-import { eq, and } from "drizzle-orm"
+import { requireProjectMember } from "~~/server/utils/projectAccess"
+import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
 export interface ProjectMember {
@@ -21,26 +21,7 @@ export default defineEventHandler(async (event): Promise<ProjectMember[]> => {
     })
   }
 
-  const session = await requireAuthSession(event)
-
-  // Check if user has access to this project
-  const userMembership = await db
-    .select()
-    .from(schema.projectMembership)
-    .where(
-      and(
-        eq(schema.projectMembership.projectId, projectId),
-        eq(schema.projectMembership.userId, session.user.id),
-      ),
-    )
-    .get()
-
-  if (!userMembership) {
-    throw createError({
-      status: 403,
-      message: "Access denied",
-    })
-  }
+  await requireProjectMember(event, projectId)
 
   // Get all members with user info
   const members = await db

@@ -303,6 +303,7 @@ async function uploadFile(data: MediaUploadData): Promise<UploadResponse> {
 
   return await $fetch<UploadResponse>("/api/upload", {
     method: "POST",
+    query: { albumId: data.albumId },
     body: formData,
   })
 }

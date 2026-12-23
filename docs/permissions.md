@@ -69,8 +69,28 @@ Roles are scoped to individual projects. A user's role in Project A has no effec
 | Upload media    |   ✓   |   ✓    |
 | Edit media      |   ✓   |   ✓    |
 | Delete media    |   ✓   |   ✓    |
+| **Jobs**        |       |        |
+| View jobs       |   ✓   |   ✓    |
+| Retry job       |   ✓   |   ✓    |
+
+A user outside the project can do none of this. Public gallery pages need no role.
+
+A job belongs to the project of the video it processes.
+
+## Server checks
+
+API routes enforce the table with the helpers in `server/utils/projectAccess.ts`. They respond with 401 without a session and 403 without the role.
+
+- `requireProjectMember(event, projectId)` - owner or member
+- `requireProjectOwner(event, projectId)` - owner only
+- `requireAlbumMember(event, albumId)` - owner or member of the album's project
+- `projectIdsOfUser(userId)` - subquery that limits lists to the user's projects
+
+A unique index keeps a project from having two owners.
 
 ## Composables
+
+These only decide what the UI shows.
 
 ### `useAccess()`
 
