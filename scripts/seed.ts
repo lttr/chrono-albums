@@ -160,21 +160,15 @@ async function main() {
   console.log("Mock user created:", MOCK_USER.email)
 
   // Cast db for drizzle-seed compatibility
-  // Exclude tables/relations not being seeded to avoid warnings
-  const {
-    projectMembership: _pm,
-    user: _u,
-    session: _s,
-    account: _a,
-    verification: _v,
-    userRelations: _ur,
-    sessionRelations: _sr,
-    accountRelations: _ar,
-    media: _media,
-    mediaRelations: _mr,
-    job: _job,
-    ...seedSchema
-  } = schema
+  // Only the seeded tables; the relations tell drizzle-seed their foreign keys
+  const seedSchema = {
+    project: schema.project,
+    category: schema.category,
+    album: schema.album,
+    projectRelations: schema.projectRelations,
+    categoryRelations: schema.categoryRelations,
+    albumRelations: schema.albumRelations,
+  }
 
   await seed(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- drizzle-seed does not accept the libsql driver type
