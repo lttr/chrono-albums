@@ -60,16 +60,16 @@ Project
 
 ```bash
 # Install dependencies
-pnpm install
+vp install
 
 # Set up environment (copy and edit)
 cp .env.example .env
 
 # Initialize database
-pnpm run db:migrate
+vp run db:migrate
 
 # Start development server
-pnpm run dev
+vp run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000)
@@ -79,21 +79,21 @@ Open [http://localhost:3000](http://localhost:3000)
 For local development without Google OAuth:
 
 ```bash
-NUXT_PUBLIC_MOCK_AUTH=true pnpm run dev
+NUXT_PUBLIC_MOCK_AUTH=true vp run dev
 ```
 
 ## Commands
 
-| Command         | Description                      |
-| --------------- | -------------------------------- |
-| `nr dev`        | Start dev server                 |
-| `nr build`      | Production build                 |
-| `nr verify`     | Format + lint + typecheck + test |
-| `nr test`       | Run Vitest tests                 |
-| `nr db:migrate` | Apply database migrations        |
-| `nr db:seed`    | Seed with test data              |
-| `nr db:studio`  | Open Drizzle Studio              |
-| `nr db:reset`   | Reset and reseed database        |
+| Command             | Description                      |
+| ------------------- | -------------------------------- |
+| `vp run dev`        | Start dev server                 |
+| `vp run build`      | Production build                 |
+| `vp run verify`     | Format + lint + typecheck + test |
+| `vp test`           | Run Vitest tests                 |
+| `vp run db:migrate` | Apply database migrations        |
+| `vp run db:seed`    | Seed with test data              |
+| `vp run db:studio`  | Open Drizzle Studio              |
+| `vp run db:reset`   | Reset and reseed database        |
 
 ## Tech Stack
 

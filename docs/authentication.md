@@ -14,13 +14,15 @@ The app uses [better-auth](https://www.better-auth.com/) with Google OAuth for a
 
 ## Environment Variables
 
-| Variable                | Description                                  |
-| ----------------------- | -------------------------------------------- |
-| `BETTER_AUTH_SECRET`    | Random 32+ char string for signing tokens    |
-| `BETTER_AUTH_URL`       | App base URL (e.g., `http://localhost:3000`) |
-| `GOOGLE_CLIENT_ID`      | From Google Cloud Console                    |
-| `GOOGLE_CLIENT_SECRET`  | From Google Cloud Console                    |
-| `NUXT_PUBLIC_MOCK_AUTH` | Set to `true` to bypass auth (dev only)      |
+Copy `.env.example` to `.env` and fill in:
+
+| Variable                         | Description                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `NUXT_AUTH_SECRET`               | Random 32+ char string for signing tokens, e.g. from `openssl rand -base64 32` |
+| `NUXT_PUBLIC_AUTH_URL`           | App base URL (e.g., `http://localhost:3000`)                                   |
+| `NUXT_AUTH_GOOGLE_CLIENT_ID`     | From Google Cloud Console                                                      |
+| `NUXT_AUTH_GOOGLE_CLIENT_SECRET` | From Google Cloud Console                                                      |
+| `NUXT_PUBLIC_MOCK_AUTH`          | Set to `true` to bypass auth (dev only)                                        |
 
 ## Google OAuth Setup
 
@@ -30,6 +32,7 @@ The app uses [better-auth](https://www.better-auth.com/) with Google OAuth for a
 4. Add authorized origins and redirect URIs for each environment:
    - Origin: `https://your-app.com`
    - Redirect: `https://your-app.com/api/auth/callback/google`
+   - For local development, the same two with `http://localhost:3000`
 
 ## Mock Auth Mode
 

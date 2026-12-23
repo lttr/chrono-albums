@@ -4,18 +4,16 @@
 
 ```bash
 # First time / fresh start
-nr db:generate          # Create migration from schema
-nr db:migrate           # Apply migration (creates .data/db/sqlite.db)
-nr db:seed              # Populate test data
+vp run db:migrate           # Apply migrations (creates .data/db/sqlite.db)
+vp run db:seed              # Populate test data
 
 # Schema changes
 # 1. Edit server/db/schema/*.ts or layers/auth/server/db/schema/*.ts
-nr db:generate          # Creates new migration file
-nr db:migrate           # Applies it
+vp run db:generate          # Creates new migration file
+vp run db:migrate           # Applies it
 
 # Full reset (wipe + reseed)
-# Note: db:seed requires dev server running
-nr db:reset             # Resets and seeds in one command
+vp run db:reset             # Resets and seeds in one command
 ```
 
 ## Files involved
@@ -24,7 +22,8 @@ nr db:reset             # Resets and seeds in one command
 - `layers/auth/server/db/schema/` - Auth schema (user, session, account, verification)
 - `server/db/migrations/` - Generated migrations (commit these)
 - `.data/db/sqlite.db` - Local DB (gitignored)
-- `server/tasks/db-seed.ts` - Seed logic
+- `scripts/seed.ts` - Seed logic, a standalone script (no running server needed)
+- `fixtures/images/` - Photos the seed puts in the first album
 
 ## Deploy (self-hosted)
 
@@ -37,5 +36,5 @@ pnpm exec nuxt db migrate && node .output/server/index.mjs
 ## Key points
 
 - Always commit migrations
-- Seed task only for dev/test data
-- Production: migrations only, seed manually or via separate task
+- The seed deletes all existing data first, including users. Use it only for dev/test data
+- Production: migrations only

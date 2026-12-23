@@ -56,7 +56,7 @@ Public gallery pages, their `by-slug` routes and `/m/` stay open.
 
 ## 4. Correct docs
 
-- [ ] Done
+- [x] Done
 
 - `docs/authentication.md` names `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. The app reads `NUXT_AUTH_SECRET`, `NUXT_PUBLIC_AUTH_URL`, `NUXT_AUTH_GOOGLE_CLIENT_ID` and `NUXT_AUTH_GOOGLE_CLIENT_SECRET`.
 - `docs/database-workflow.md` points to `server/tasks/db-seed.ts`, which doesn't exist, and says seeding needs a running dev server. The seed is the standalone `scripts/seed.ts`.
