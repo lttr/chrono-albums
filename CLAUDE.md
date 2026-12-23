@@ -21,7 +21,10 @@ vp run db:studio    # Open Drizzle Studio
 
 # Testing
 vp test             # Run vitest
+vp test run --project unit  # One group: unit, nuxt or e2e
 ```
+
+Tests live in `tests/unit` (plain functions), `tests/nuxt` (components in the Nuxt runtime) and `tests/e2e` (the built app, with its own temporary database).
 
 Git hooks run `vp check --fix` on staged files before a commit, and Vue lint, typecheck and tests before a push.
 

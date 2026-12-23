@@ -23,4 +23,25 @@ export default defineConfig({
     },
     options: { typeAware: true, typeCheck: true },
   },
+  test: {
+    projects: [
+      {
+        test: {
+          name: "unit",
+          include: ["tests/unit/**/*.test.ts"],
+          environment: "node",
+        },
+        // Resolves ~~/ from the generated .nuxt tsconfigs
+        resolve: { tsconfigPaths: true },
+      },
+      "tests/nuxt/vitest.config.ts",
+      {
+        test: {
+          name: "e2e",
+          include: ["tests/e2e/**/*.test.ts"],
+          environment: "node",
+        },
+      },
+    ],
+  },
 })
