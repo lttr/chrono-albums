@@ -80,7 +80,7 @@ The upgrade couldn't check these, so check them on the live site: Google login, 
 
 ## 6. Production image check in the upgrade rules
 
-- [ ] Done
+- [x] Done
 
 Only starting the production image and running its migrations caught the crash fixed in `dd0226b`. The rules of the `stack-upgrade` skill don't ask for that check. They live outside this repo.
 
@@ -88,7 +88,7 @@ Only starting the production image and running its migrations caught the crash f
 
 ## 7. Tests split into unit, nuxt and e2e
 
-- [ ] Done
+- [x] Done
 
 There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test projects in `lttr/nuxt-template`.
 
