@@ -28,7 +28,6 @@
             class="public-link"
             title="Veřejný odkaz"
             target="_blank"
-            @click.stop
           >
             <Icon name="uil:external-link-alt" />
           </NuxtLink>

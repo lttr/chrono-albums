@@ -37,7 +37,6 @@
                 :to="`/a/${album.slug}`"
                 class="public-link"
                 target="_blank"
-                @click.stop
               >
                 <Icon name="uil:external-link-alt" />
               </NuxtLink>

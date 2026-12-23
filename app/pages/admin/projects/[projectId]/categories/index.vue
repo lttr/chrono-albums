@@ -26,7 +26,6 @@
             :to="`/c/${category.slug}`"
             class="public-link"
             target="_blank"
-            @click.stop
           >
             <Icon name="uil:external-link-alt" />
           </NuxtLink>
