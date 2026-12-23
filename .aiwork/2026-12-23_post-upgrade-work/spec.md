@@ -45,7 +45,7 @@ Public gallery pages, their `by-slug` routes and `/m/` stay open.
 
 ## 3. Four old bugs
 
-- [ ] Done
+- [x] Done
 
 - **Team page:** `/admin/projects/<id>/team` returns 500 when loaded directly. Composables run after an `await`, where the Nuxt context is lost.
 - **Hydration mismatch:** pages with `AdminCard`, such as `/admin/projects`, log one. Cause not found yet.

@@ -137,6 +137,7 @@ async function main() {
   await mkdir(BLOB_DIR, { recursive: true })
 
   // Clear existing data first (in correct order due to foreign keys)
+  await db.delete(schema.job)
   await db.delete(schema.media)
   await db.delete(schema.album)
   await db.delete(schema.category)
@@ -171,6 +172,7 @@ async function main() {
     accountRelations: _ar,
     media: _media,
     mediaRelations: _mr,
+    job: _job,
     ...seedSchema
   } = schema
 
