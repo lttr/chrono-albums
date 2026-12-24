@@ -81,7 +81,7 @@ Derive scope from the area of change (e.g., `upload`, `album`, `api`, `db`, `ui`
 
 - **Styling**: `@lttr/puleo` CSS framework
 - **Typed routes**: typed pages and strict API route types; name the response type (`useFetch<T>`) when a dynamic path matches several routes
-- **Image handling**: HEIC conversion via `heic2any`, compression via `compressorjs`, EXIF via `exifreader`
+- **Image handling**: HEIC conversion via `heic2any`, shrinking photos over 4032 px via `compressorjs`, EXIF via `exifreader`
 
 ## Production Deployment
 

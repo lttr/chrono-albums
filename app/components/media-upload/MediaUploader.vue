@@ -27,7 +27,7 @@ import { formatError } from "~~/shared/utils/errors"
 import { parseExifData } from "./exif"
 import { getImageDimensions } from "./dimensions"
 import { isHeic, convertHeicToJpeg, withHeicType } from "./heic"
-import { compressJpeg } from "./compress"
+import { shrinkJpeg } from "./compress"
 import type { NewMedia, NewAlbum } from "~~/shared/types/db"
 
 const { params } = defineProps<{
@@ -165,7 +165,7 @@ async function prepareImage(
     fileName: `${source.name.split(".")[0]}.jpg`,
     mimeType: "image/jpeg",
     dateTaken: exifData.dateTaken,
-    file: await compressJpeg(jpegBlob),
+    file: await shrinkJpeg(jpegBlob, dimensions),
     height: dimensions?.height,
     location: exifData.gps,
     width: dimensions?.width,
