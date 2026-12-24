@@ -64,12 +64,16 @@ describe("parseExifDate", () => {
     expect(parseExifDate(text)).toBe(expected)
   })
 
-  it.each([undefined, "", "0000:00:00 00:00:00", "2024:02:31 10:00:00", "now"])(
-    "has no date for %s",
-    (text) => {
-      expect(parseExifDate(text)).toBeUndefined()
-    },
-  )
+  it.each([
+    undefined,
+    "",
+    "0000:00:00 00:00:00",
+    "0001:01:01 00:00:00",
+    "2024:02:31 10:00:00",
+    "now",
+  ])("has no date for %s", (text) => {
+    expect(parseExifDate(text)).toBeUndefined()
+  })
 })
 
 describe("photo file", () => {

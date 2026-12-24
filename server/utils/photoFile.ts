@@ -64,7 +64,10 @@ export function readPhotoExif(file: Buffer) {
 
 /** Turn an EXIF date such as `2024:07:01 12:30:00` into an ISO one in UTC. */
 export function parseExifDate(text: string | undefined) {
-  const match = text?.match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/)
+  // Year 1 is a common placeholder for no date, and zoneOffset needs four digits
+  const match = text?.match(
+    /^((?:1[89]|2\d)\d\d):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/,
+  )
   if (!match) {
     return undefined
   }

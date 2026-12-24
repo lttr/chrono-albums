@@ -11,10 +11,13 @@
   previews and URLs. A full list of a big album would flood the agent's context.
 - **No `@modelcontextprotocol/*` packages are needed.** Only the toolkit's
   optional `sdk` engine and its test helpers use them.
-- **Not tested with real phone photos.** Phase 3 was checked with generated JPEGs
-  (rotated, with GPS, over the limit, a Czech file name), and date, location and
-  size matched the web uploader. Still to do by hand: a folder with real HEIC
-  files and a photo with unsaved Photo Cruiser edits.
+- **The web uploader refuses `.HEIC` files in Chromium on Linux.** The browser
+  gives them no MIME type, so they are treated as videos. This is older than
+  this branch and not fixed here. Because of it, HEIC uploads were compared with
+  the source files and not with the web uploader; dates, positions and
+  orientation match. JPEGs match the web uploader too.
+- **The HEIC files sampled in `~/Photos` have no GPS.** Position was tested on a
+  copy with GPS added by `exiftool`.
 - **The skill over MCP was read only with a plain `resources/read`.** Check in
   Claude Code that `upload-album` shows up as a skill after connecting to `/mcp`.
 - **Two exports of one photo make two photos.** The media ID comes from the bytes,
