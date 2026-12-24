@@ -4,6 +4,7 @@ import {
   ORIGINAL_PHOTO,
   THUMB_PHOTO,
 } from "~~/shared/constants/photoFormat"
+import { MAX_IMAGE_SIZE_BYTES } from "~~/shared/types/media"
 
 export interface ImageVariants {
   original: Buffer // the input if it fits ORIGINAL_PHOTO, else JPEG
@@ -28,6 +29,7 @@ export async function generateVariants(
   const inputMeta = await sharp(input).metadata()
   const { maxSide } = ORIGINAL_PHOTO
   const fitsOriginal =
+    input.length <= MAX_IMAGE_SIZE_BYTES &&
     inputMeta.format === "jpeg" &&
     Math.max(inputMeta.width, inputMeta.height) <= maxSide
 
@@ -37,7 +39,8 @@ export async function generateVariants(
     fitsOriginal
       ? input
       : resized(input, maxSide)
-          .withMetadata()
+          .keepExif()
+          .keepIccProfile()
           .jpeg({ quality: ORIGINAL_PHOTO.quality })
           .toBuffer(),
 

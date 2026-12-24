@@ -24,10 +24,9 @@ import type { AlbumSearchParams } from "~~/shared/types/albums"
 import { MAX_FILES, ImageSchema, VideoSchema } from "~~/shared/types/media"
 import type { FileStatus, MediaUploadData } from "./types"
 import { formatError } from "~~/shared/utils/errors"
+import { convertInTurn } from "./convert"
 import { parseExifData } from "./exif"
-import { getImageDimensions } from "./dimensions"
-import { isHeic, convertHeicToJpeg, withHeicType } from "./heic"
-import { shrinkJpeg } from "./compress"
+import { withHeicType } from "./heic"
 import type { NewMedia, NewAlbum } from "~~/shared/types/db"
 
 const { params } = defineProps<{
@@ -150,25 +149,19 @@ async function onFilesSelected(files: File[]) {
 // Processing
 //
 
-/** Turn the photo into a JPEG and read its metadata. */
-async function prepareImage(
-  fileStatus: FileStatus,
-): Promise<Partial<MediaUploadData>> {
-  const source = fileStatus.file
-  // Read before the conversion, which drops the metadata
+/** Read the metadata and make a JPEG that fits the limits. */
+async function prepareImage(source: File): Promise<Partial<MediaUploadData>> {
   const exifData = await parseExifData(source)
-  const jpegBlob = isHeic(source) ? await convertHeicToJpeg(source) : source
-  fileStatus.file = new File([jpegBlob], source.name, { type: "image/jpeg" })
-  const dimensions = await getImageDimensions(jpegBlob)
-
+  const file = await convertInTurn(source)
   return {
+    file,
+    fileSize: file.size,
+    // Still a HEIC if the browser couldn't convert it
+    mimeType: file.type,
+    // The server stores every photo as JPEG
     fileName: `${source.name.split(".")[0]}.jpg`,
-    mimeType: "image/jpeg",
     dateTaken: exifData.dateTaken,
-    file: await shrinkJpeg(jpegBlob, dimensions),
-    height: dimensions?.height,
     location: exifData.gps,
-    width: dimensions?.width,
   }
 }
 
@@ -178,7 +171,11 @@ async function processValidFile(fileStatus: FileStatus): Promise<void> {
 
   try {
     const imageUploadData =
-      fileStatus.kind === "image" ? await prepareImage(fileStatus) : {}
+      fileStatus.kind === "image" ? await prepareImage(fileStatus.file) : {}
+
+    if (imageUploadData.file?.type === "image/jpeg") {
+      fileStatus.preview = imageUploadData.file
+    }
 
     const mediaUploadData: MediaUploadData = {
       originalName: fileStatus.file.name,
@@ -204,7 +201,9 @@ async function processValidFile(fileStatus: FileStatus): Promise<void> {
       mediaUploadData.thumbnailPath = uploadResponse.thumbnailPath
       mediaUploadData.fullPath = uploadResponse.fullPath
       mediaUploadData.originalPath = uploadResponse.originalPath
-      // Use server-side dimensions if available (more accurate after processing)
+      mediaUploadData.fileSize =
+        uploadResponse.fileSize ?? mediaUploadData.fileSize
+      fileStatus.lqip = uploadResponse.lqip
       if (uploadResponse.width) {
         mediaUploadData.width = uploadResponse.width
       }
@@ -255,7 +254,7 @@ async function postMetadata(data: MediaUploadData) {
       fileSize: data.fileSize,
       height: data.height,
       width: data.width,
-      mimeType: data.mimeType,
+      mimeType: data.kind === "image" ? "image/jpeg" : data.mimeType,
       originalName: data.originalName,
       locationLat: data.location?.Latitude,
       locationLon: data.location?.Longitude,
@@ -284,6 +283,7 @@ interface UploadResponse {
   thumbnailPath?: string
   fullPath?: string
   originalPath?: string
+  fileSize?: number
   width?: number
   height?: number
 }

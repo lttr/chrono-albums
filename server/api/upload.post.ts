@@ -16,14 +16,16 @@ import { Readable } from "stream"
 import { join } from "path"
 import {
   ACCEPTED_MIME_TYPES,
-  MAX_IMAGE_SIZE_BYTES,
+  MAX_SOURCE_IMAGE_SIZE_BYTES,
   MAX_VIDEO_SIZE_BYTES,
 } from "~~/shared/types/media"
 import type { MediaUploadData } from "../types/media"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { requireAlbumMember } from "~~/server/utils/projectAccess"
+import { heicToJpeg } from "../utils/heic"
 import { generateVariants } from "../utils/image-variants"
 import { storeVariants } from "../utils/media"
+import { isHeif } from "../utils/photoFile"
 import {
   extractVideoPoster,
   ensureTempDir,
@@ -38,6 +40,7 @@ export interface UploadResponse {
   thumbnailPath?: string
   fullPath?: string
   originalPath?: string
+  fileSize?: number
   width?: number
   height?: number
   // Video-specific
@@ -97,7 +100,7 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
   }
 
   // Validate file size
-  const maxImageSize = MAX_IMAGE_SIZE_BYTES
+  const maxImageSize = MAX_SOURCE_IMAGE_SIZE_BYTES
   const maxVideoSize = MAX_VIDEO_SIZE_BYTES
   if (
     (uploadData.mimeType.startsWith("image") &&
@@ -109,7 +112,7 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
   ) {
     throw createError({
       statusCode: 400,
-      statusMessage: `File ${uploadData.fileName} exceeds maximum size of ${maxImageSize} MB`,
+      statusMessage: `File ${uploadData.fileName} is too big`,
     })
   }
 
@@ -141,11 +144,14 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
   try {
     if (isImage) {
       const { id } = uploadData
-      const stored = await storeVariants(
+      const generated = await decodePhoto(uploadData.file)
+      const stored = await storeVariants(id, generated)
+      return {
+        success: true,
         id,
-        await generateVariants(uploadData.file),
-      )
-      return { success: true, id, ...stored }
+        fileSize: generated.variants.original.length,
+        ...stored,
+      }
     } else {
       // Video: extract poster, store original, enqueue transcoding
       const id = uploadData.id
@@ -208,6 +214,19 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
     })
   }
 })
+
+async function decodePhoto(file: Buffer) {
+  try {
+    return await generateVariants(isHeif(file) ? await heicToJpeg(file) : file)
+  } catch (error) {
+    console.error("Failed to decode a photo:", error)
+    throw createError({
+      statusCode: 415,
+      statusMessage: "The photo can't be decoded",
+      message: "Fotku se nepodařilo přečíst. Zkus ji nahrát jako JPEG.",
+    })
+  }
+}
 
 function getVideoExtension(mimeType: string): string {
   const map: Record<string, string> = {

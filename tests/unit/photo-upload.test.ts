@@ -1,5 +1,9 @@
 import sharp from "sharp"
 import { describe, expect, it } from "vitest"
+import { readFile } from "node:fs/promises"
+import { heicToJpeg } from "~~/server/utils/heic"
+import { MAX_IMAGE_SIZE_BYTES } from "~~/shared/types/media"
+import { embedMetadata, readJpegInfo, uprightExif } from "~~/shared/utils/jpeg"
 import { generateVariants } from "~~/server/utils/image-variants"
 import {
   isHeif,
@@ -121,12 +125,84 @@ describe("generateVariants", () => {
     })
   })
 
-  it("scales a bigger JPEG down, upright", async () => {
+  it("encodes a JPEG again if it is too heavy", async () => {
+    const file = Buffer.concat([
+      await photo(80, 40).toBuffer(),
+      Buffer.alloc(MAX_IMAGE_SIZE_BYTES),
+    ])
+    const { variants, metadata } = await generateVariants(file)
+    expect(variants.original.length).toBeLessThan(MAX_IMAGE_SIZE_BYTES)
+    expect(metadata).toEqual({ width: 80, height: 40 })
+  })
+
+  it("scales a bigger JPEG down, upright and with its colors", async () => {
     const file = await photo(5000, 50)
       .withMetadata({ orientation: 6 })
+      .withIccProfile("p3")
       .toBuffer()
     const { variants, metadata } = await generateVariants(file)
     expect(metadata).toEqual({ width: 40, height: 4032 })
-    expect(await sharp(variants.original).metadata()).toMatchObject(metadata)
+    const stored = await sharp(variants.original).metadata()
+    expect(stored).toMatchObject(metadata)
+    expect(stored.icc).toEqual((await sharp(file).metadata()).icc)
+  })
+})
+
+describe("HEIC conversion", () => {
+  it("makes a JPEG", async () => {
+    const jpeg = await heicToJpeg(await readFile("fixtures/images/test.heic"))
+    expect(await sharp(jpeg).metadata()).toMatchObject({
+      format: "jpeg",
+      width: 320,
+      height: 240,
+    })
+  })
+
+  it("refuses a damaged file", async () => {
+    await expect(
+      heicToJpeg(Buffer.from("\0\0\0\x18ftypheic")),
+    ).rejects.toThrow()
+  })
+
+  it("embeds the EXIF, upright, and the color profile", async () => {
+    const source = await photo(80, 40)
+      .withExif({ IFD2: { DateTimeOriginal: "2024:07:01 12:30:00" } })
+      .withIccProfile("p3")
+      .withMetadata({ orientation: 6, icc: "p3" })
+      .toBuffer()
+    const { exif, icc } = await sharp(source).metadata()
+    const plain = await photo(80, 40).toBuffer()
+    const jpeg = embedMetadata(plain, { exif: uprightExif(exif!), icc })
+    const result = await sharp(jpeg).metadata()
+    expect(result.orientation).toBe(1)
+    expect(result.icc).toEqual(icc)
+    expect(readPhotoExif(Buffer.from(jpeg)).dateTaken).toBe(
+      "2024-07-01T10:30:00.000Z",
+    )
+  })
+})
+
+describe("readJpegInfo", () => {
+  it("reads the size, EXIF and color profile", async () => {
+    const file = await photo(80, 40)
+      .withMetadata({ orientation: 6, icc: "p3" })
+      .toBuffer()
+    const { exif, icc } = await sharp(file).metadata()
+    const info = readJpegInfo(file)
+    expect(info).toMatchObject({ width: 80, height: 40, components: 3 })
+    expect(Buffer.from(info!.exif!)).toEqual(exif)
+    expect(Buffer.from(info!.icc!)).toEqual(icc)
+  })
+
+  it("joins a color profile split into several segments", async () => {
+    const icc = new Uint8Array(150_000).map((_, i) => i % 251)
+    const file = embedMetadata(await photo(8, 8).toBuffer(), { icc })
+    expect(readJpegInfo(file)?.icc).toEqual(icc)
+  })
+
+  it("has no info for another format or a cut file", async () => {
+    const jpeg = await photo(8, 8).toBuffer()
+    expect(readJpegInfo(await photo(8, 8).png().toBuffer())).toBeUndefined()
+    expect(readJpegInfo(jpeg.subarray(0, 30))).toBeUndefined()
   })
 })

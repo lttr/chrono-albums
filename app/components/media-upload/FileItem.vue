@@ -8,7 +8,11 @@
       </div>
       <div class="preview">
         <template v-if="!fileStatus.error">
-          <img v-if="fileStatus?.kind === 'image'" :src="previewUrl" alt="" />
+          <img
+            v-if="fileStatus.kind === 'image' && imageUrl"
+            :src="imageUrl"
+            alt=""
+          />
           <video v-if="fileStatus?.kind === 'video'">
             <source :src="previewUrl" />
           </video>
@@ -40,6 +44,7 @@
 </template>
 
 <script lang="ts" setup>
+import { isHeic } from "./heic"
 import type { FileStatus } from "./types"
 
 const { fileStatus } = defineProps<{
@@ -47,8 +52,16 @@ const { fileStatus } = defineProps<{
 }>()
 
 const previewUrl = computed(() => {
-  return URL.createObjectURL(fileStatus.file)
+  return URL.createObjectURL(fileStatus.preview ?? fileStatus.file)
 })
+
+// Most browsers can't show a HEIC, so it waits for the converted photo, or for
+// the preview from the server
+const imageUrl = computed(() =>
+  isHeic(fileStatus.file) && !fileStatus.preview
+    ? fileStatus.lqip
+    : previewUrl.value,
+)
 
 onUnmounted(() => {
   if (previewUrl.value) {

@@ -63,6 +63,16 @@ export default defineNuxtConfig({
       "* * * * *": ["jobs:maintenance"],
     },
   },
+  vite: {
+    // The photo conversion loads its HEIC decoder only when needed
+    worker: { format: "es" },
+    optimizeDeps: {
+      // Found only at the first HEIC otherwise, which reloads the page
+      include: ["libheif-js/wasm-bundle.js"],
+      // Bundling them would break the paths to their WebAssembly files
+      exclude: ["@jsquash/jpeg", "@jsquash/resize"],
+    },
+  },
   hub: {
     db: "sqlite",
     blob: true,

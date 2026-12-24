@@ -1,5 +1,5 @@
 import { createHmac } from "node:crypto"
-import { mkdtemp, readdir, rm } from "node:fs/promises"
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createClient } from "@libsql/client"
@@ -99,6 +99,17 @@ async function uploadUrl(albumId: string) {
 
 function put(path: string, file: Buffer) {
   return fetch(path, { method: "PUT", body: new Uint8Array(file) })
+}
+
+/** Send a HEIC as the upload page does. */
+function sendHeic(file: Buffer) {
+  const body = new FormData()
+  body.append(
+    "file",
+    new File([new Uint8Array(file)], "a.heic", { type: "image/heic" }),
+  )
+  body.append("id", crypto.randomUUID())
+  return send("/api/upload?albumId=a1", { body, headers: { cookie } })
 }
 
 /** Photo with a date, a position and an orientation that turns it by 90°. */
@@ -561,10 +572,11 @@ describe("API access", async () => {
     expect(created).toMatchObject({
       status: "created",
       // Upright, as the EXIF orientation says
-      original: { action: "stored-unchanged", width: 40, height: 80 },
+      width: 40,
+      height: 80,
       dateTaken: "2024-07-01T10:30:00.000Z",
       hasLocation: true,
-      warnings: [],
+      warnings: [expect.stringContaining("only 80 px")],
     })
 
     const again = await put(`${url}/copy.jpg`, photo)
@@ -611,13 +623,30 @@ describe("API access", async () => {
     ])
   })
 
-  it("scales a photo over the limit down and keeps its metadata", async () => {
+  it("refuses a photo over the size limit in pixels", async () => {
     const url = await uploadUrl("a1")
     const sent = await put(`${url}/big.jpg`, await takenPhoto(4100, 50))
+    expect(sent.status).toBe(422)
     expect(await sent.json()).toMatchObject({
-      original: { action: "re-encoded", height: 4032 },
-      dateTaken: "2024-07-01T10:30:00.000Z",
+      message: expect.stringContaining("4032 px at most"),
+      data: { accepts: { maxSide: 4032 } },
     })
+  })
+
+  it("has no warnings for a photo in full size", async () => {
+    const url = await uploadUrl("a1")
+    const sent = await put(`${url}/full.jpg`, await takenPhoto(4032, 50))
+    expect(await sent.json()).toMatchObject({ height: 4032, warnings: [] })
+  })
+
+  it("converts a HEIC from the web page to JPEG", async () => {
+    const heic = await readFile("fixtures/images/test.heic")
+    const sent = await sendHeic(heic)
+    expect(sent.status).toBe(200)
+    expect(await sent.json()).toMatchObject({ width: 320, height: 240 })
+
+    const damaged = await sendHeic(heic.subarray(0, 900))
+    expect(damaged.status).toBe(415)
   })
 
   it("warns about a photo without a date", async () => {
@@ -629,7 +658,9 @@ describe("API access", async () => {
     expect(await sent.json()).toMatchObject({
       dateTaken: null,
       hasLocation: false,
-      warnings: [expect.stringContaining("DateTimeOriginal")],
+      warnings: expect.arrayContaining([
+        expect.stringContaining("DateTimeOriginal"),
+      ]),
     })
   })
 

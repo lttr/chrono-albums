@@ -6,6 +6,10 @@ export interface FileStatus {
   file: File
   id: string
   kind: "video" | "image"
+  /** The converted photo, which every browser can show */
+  preview?: Blob
+  /** Tiny preview from the server, once the photo is uploaded */
+  lqip?: string
   status: "pending" | "uploading" | "success" | "error"
   valid: boolean
 }

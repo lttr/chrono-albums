@@ -1,6 +1,7 @@
 import { parse } from "node:path"
 import { createError } from "nuxt/server"
 import { eq } from "drizzle-orm"
+import sharp from "sharp"
 import type { z } from "zod"
 import { blob } from "hub:blob"
 import { db, schema } from "hub:db"
@@ -17,6 +18,7 @@ import {
 } from "~~/server/utils/photoFile"
 import { generateSlug } from "~~/server/utils/slug"
 import {
+  FULL_PHOTO,
   ORIGINAL_PHOTO,
   UPLOAD_CONTRACT,
 } from "~~/shared/constants/photoFormat"
@@ -47,15 +49,30 @@ export async function ingestImage({ albumId, fileName, file }: PhotoUpload) {
   const id = photoId(albumId, file)
   const existing = await findPhoto(id)
   if (existing) {
-    return describePhoto(existing, "already-exists", file)
+    return describePhoto(existing, "already-exists")
   }
 
-  const generated = await generateVariants(file).catch((error: unknown) => {
+  const damaged = (error: unknown) => {
     console.error(`Failed to decode ${fileName}:`, error)
-    throw photoError(
+    return photoError(
       415,
       "The JPEG can't be decoded, it is probably damaged. Export it again from the source photo.",
     )
+  }
+  const size = await sharp(file)
+    .metadata()
+    .catch((error: unknown) => {
+      throw damaged(error)
+    })
+  // Not scaled down here: the client has the source, and encodes only once
+  if (Math.max(size.width, size.height) > ORIGINAL_PHOTO.maxSide) {
+    throw photoError(
+      422,
+      `The photo has ${size.width} × ${size.height} px, but the longer side can have ${ORIGINAL_PHOTO.maxSide} px at most. Export it again from the source photo as in ifYouMustEncode.`,
+    )
+  }
+  const generated = await generateVariants(file).catch((error: unknown) => {
+    throw damaged(error)
   })
   const { dateTaken, location } = readPhotoExif(file)
 
@@ -77,7 +94,7 @@ export async function ingestImage({ albumId, fileName, file }: PhotoUpload) {
   if (!photo) {
     throw createError({ status: 500, message: "Failed to store the photo" })
   }
-  return describePhoto(photo, isNew ? "created" : "already-exists", file)
+  return describePhoto(photo, isNew ? "created" : "already-exists")
 }
 
 /** Store the files of a photo and return the values its record needs. */
@@ -130,7 +147,6 @@ function findPhoto(id: string) {
       id: schema.media.id,
       width: schema.media.width,
       height: schema.media.height,
-      fileSize: schema.media.fileSize,
       dateTaken: schema.media.dateTaken,
       locationLat: schema.media.locationLat,
     })
@@ -141,29 +157,26 @@ function findPhoto(id: string) {
 
 type Photo = NonNullable<Awaited<ReturnType<typeof findPhoto>>>
 
-function describePhoto(
-  photo: Photo,
-  status: "created" | "already-exists",
-  file: Buffer,
-) {
-  const isUnchanged = photo.fileSize === file.length
+function describePhoto(photo: Photo, status: "created" | "already-exists") {
+  const longerSide = Math.max(photo.width ?? 0, photo.height ?? 0)
+  const warnings = []
+  if (!photo.dateTaken) {
+    warnings.push(
+      "No date taken (EXIF DateTimeOriginal), so the photo can't be sorted by date. If the source photo has one, the conversion lost it.",
+    )
+  }
+  if (longerSide < FULL_PHOTO.maxSide) {
+    warnings.push(
+      `The longer side has only ${longerSide} px, less than the ${FULL_PHOTO.maxSide} px shown on the web. If the source photo is bigger, the conversion made it too small.`,
+    )
+  }
   return {
     id: photo.id,
     status,
-    original: {
-      action: isUnchanged ? "stored-unchanged" : "re-encoded",
-      reason: isUnchanged
-        ? undefined
-        : `The longer side was over ${ORIGINAL_PHOTO.maxSide} px`,
-      width: photo.width,
-      height: photo.height,
-    },
+    width: photo.width,
+    height: photo.height,
     dateTaken: photo.dateTaken,
     hasLocation: photo.locationLat !== null,
-    warnings: photo.dateTaken
-      ? []
-      : [
-          "No date taken (EXIF DateTimeOriginal), so the photo can't be sorted by date. If the source photo has one, the conversion lost it.",
-        ],
+    warnings,
   }
 }

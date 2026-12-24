@@ -21,8 +21,14 @@ export const ACCEPTED_FILE_TYPES = ACCEPTED_MIME_TYPES.concat(
 export const MAX_VIDEO_SIZE_MB = 100
 export const MAX_VIDEO_SIZE_BYTES = MAX_VIDEO_SIZE_MB * 1024 * 1024
 
+/** Limit of a stored photo. */
 export const MAX_IMAGE_SIZE_MB = 10
 export const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
+
+/** Limit of a photo picked on the web. The browser or the server shrinks it. */
+export const MAX_SOURCE_IMAGE_SIZE_MB = 50
+export const MAX_SOURCE_IMAGE_SIZE_BYTES =
+  MAX_SOURCE_IMAGE_SIZE_MB * 1024 * 1024
 
 export const MAX_FILES = 500
 
@@ -30,8 +36,8 @@ export const ImageSchema = z
   .file("Toto není soubor")
   .check(
     z.maxSize(
-      MAX_IMAGE_SIZE_BYTES,
-      `Maximální velikost obrázku je ${MAX_IMAGE_SIZE_MB} MB`,
+      MAX_SOURCE_IMAGE_SIZE_BYTES,
+      `Maximální velikost obrázku je ${MAX_SOURCE_IMAGE_SIZE_MB} MB`,
     ),
     z.mime(
       ACCEPTED_IMAGE_TYPES,

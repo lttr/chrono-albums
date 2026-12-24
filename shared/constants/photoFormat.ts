@@ -26,11 +26,11 @@ export const UPLOAD_CONTRACT = {
   accepts: {
     mimeTypes: ["image/jpeg"],
     maxBytes: MAX_IMAGE_SIZE_BYTES,
-    storedUnchangedUpTo: { maxSide: ORIGINAL_PHOTO.maxSide },
+    maxSide: ORIGINAL_PHOTO.maxSide,
     ifYouMustEncode: ORIGINAL_PHOTO,
     keepMetadata: ["DateTimeOriginal", "GPS", "Orientation", "ICC profile"],
   },
   serverCreates: [FULL_PHOTO, THUMB_PHOTO],
   advice:
-    "Send one file per photo, in the best quality within the limits. Don't create the smaller sizes. Don't re-encode a JPEG that already fits.",
+    "Send one file per photo, in the best quality within the limits. Don't create the smaller sizes. Don't re-encode a JPEG that already fits. Every accepted file is stored unchanged.",
 }

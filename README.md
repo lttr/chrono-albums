@@ -97,17 +97,17 @@ NUXT_PUBLIC_MOCK_AUTH=true vp run dev
 
 ## Tech Stack
 
-| Layer            | Technology                                                                                                                                               |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework        | [Nuxt 4](https://nuxt.com)                                                                                                                               |
-| Database         | SQLite via [Drizzle ORM](https://orm.drizzle.team)                                                                                                       |
-| Auth             | [better-auth](https://www.better-auth.com) with Google OAuth                                                                                             |
-| Styling          | [@lttr/puleo](https://github.com/nicknisi/puleo) CSS framework                                                                                           |
-| Validation       | [Zod](https://zod.dev) v4                                                                                                                                |
-| Gallery          | [PhotoSwipe](https://photoswipe.com) + [justified-layout](https://flickr.github.io/justified-layout/)                                                    |
-| Image processing | [Sharp](https://sharp.pixelplumbing.com), [heic2any](https://github.com/nicknisi/heic2any), [CompressorJS](https://fengyuanchen.github.io/compressorjs/) |
-| Video processing | [FFmpeg](https://ffmpeg.org) (thumbnails, metadata)                                                                                                      |
-| Deployment       | Self-hosted via [Coolify](https://coolify.io) on VPS                                                                                                     |
+| Layer            | Technology                                                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework        | [Nuxt 4](https://nuxt.com)                                                                                                                                  |
+| Database         | SQLite via [Drizzle ORM](https://orm.drizzle.team)                                                                                                          |
+| Auth             | [better-auth](https://www.better-auth.com) with Google OAuth                                                                                                |
+| Styling          | [@lttr/puleo](https://github.com/nicknisi/puleo) CSS framework                                                                                              |
+| Validation       | [Zod](https://zod.dev) v4                                                                                                                                   |
+| Gallery          | [PhotoSwipe](https://photoswipe.com) + [justified-layout](https://flickr.github.io/justified-layout/)                                                       |
+| Image processing | [Sharp](https://sharp.pixelplumbing.com), [libheif-js](https://github.com/catdad-experiments/libheif-js), [jSquash](https://github.com/jamsinclair/jSquash) |
+| Video processing | [FFmpeg](https://ffmpeg.org) (thumbnails, metadata)                                                                                                         |
+| Deployment       | Self-hosted via [Coolify](https://coolify.io) on VPS                                                                                                        |
 
 ## Project Structure
 

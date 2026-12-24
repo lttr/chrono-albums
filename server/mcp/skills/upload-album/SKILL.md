@@ -22,11 +22,11 @@ Only take the files the user means. Leave out videos and name them in the report
 
 `pcr edits FILE --json` says in `dirty` whether the photo has edits that its file lacks.
 
-| File                                                                          | What to do      |
-| ----------------------------------------------------------------------------- | --------------- |
-| JPEG within `accepts.maxBytes` and `accepts.storedUnchangedUpTo`, not `dirty` | Send as it is   |
-| The same, but surely straight from a camera and big                           | May go to `pcr` |
-| HEIC, PNG and other formats, too many bytes or pixels, or `dirty`             | Export first    |
+| File                                                              | What to do      |
+| ----------------------------------------------------------------- | --------------- |
+| JPEG within `accepts.maxBytes` and `accepts.maxSide`, not `dirty` | Send as it is   |
+| The same, but surely straight from a camera and big               | May go to `pcr` |
+| HEIC, PNG and other formats, too many bytes or pixels, or `dirty` | Export first    |
 
 `pcr` copies a camera JPEG unless encoding makes it much smaller. When you are not sure where a JPEG comes from, send it as it is: each encoding loses quality.
 
@@ -57,7 +57,7 @@ The slash at the end makes curl append the file name. Look at the answer before 
 
 - `dateTaken` and `hasLocation` match the source photo (`exiftool` or `pcr info` shows it).
 - `warnings` is empty, or the source photo lacks the same data.
-- `original.action` is `stored-unchanged`. If it is `re-encoded`, `reason` says what to change in step 3 for the other files. This photo is already in the album: don't send another version of it.
+- `width` and `height` match the source photo, scaled down to `accepts.maxSide` if it was bigger.
 
 ## 5. Send the rest, three at a time
 
@@ -72,7 +72,7 @@ printf '%s\0' "${files[@]}" | xargs -0 -P 3 -I {} bash -c 'send "$1"' _ {}
 
 - Sending the same file again is safe: the answer is `already-exists`, and nothing is stored twice. A new export of a photo is a different file and would be added as a second photo, so repeat with the files you already have.
 - 401: the URL has expired. Get a new one and send the files that are left.
-- 413 or 415: the message says how to fix the file, and `data.accepts` repeats the limits.
+- 413, 415 or 422: the message says how to fix the file, and `data.accepts` repeats the limits.
 
 ## 6. Final check
 
