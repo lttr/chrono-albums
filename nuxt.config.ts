@@ -1,3 +1,6 @@
+import { dirname, join } from "node:path"
+import ffprobe from "@ffprobe-installer/ffprobe"
+
 export default defineNuxtConfig({
   modules: [
     "@nuxthub/core",
@@ -21,7 +24,7 @@ export default defineNuxtConfig({
   components: { dirs: [] },
   imports: { scan: false },
   css: ["~/assets/css/main.css"],
-  // `nuxt db migrate` on the server fails when Nuxt picks the directory itself
+  // `nuxt db migrate` fails when Nuxt picks the directory itself
   buildDir: ".nuxt",
   site: {
     url: "https://chrono-albums.lttr.cz",
@@ -47,6 +50,10 @@ export default defineNuxtConfig({
   },
   compatibilityDate: "2026-11-19",
   nitro: {
+    externals: {
+      // The package finds its binary at runtime, so tracing misses it
+      traceInclude: [ffprobe.path, join(dirname(ffprobe.path), "package.json")],
+    },
     esbuild: { options: { target: "esnext" } },
     experimental: {
       tasks: true,

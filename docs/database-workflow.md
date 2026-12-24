@@ -27,11 +27,13 @@ vp run db:reset             # Resets and seeds in one command
 
 ## Deploy (self-hosted)
 
-**Start command (`railpack.json`):**
+**Start command (`Dockerfile`):**
 
 ```bash
-pnpm exec nuxt db migrate && node .output/server/index.mjs
+node scripts/migrate.ts && node .output/server/index.mjs
 ```
+
+The production image has no `node_modules`, so `scripts/migrate.ts` applies the migrations with Node's built-in SQLite. It uses the same `_hub_migrations` table as `nuxt db migrate`.
 
 ## Key points
 

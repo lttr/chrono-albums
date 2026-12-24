@@ -1,4 +1,6 @@
 allowBuilds:
+  # Its install script makes the binary executable.
+  "@ffprobe-installer/linux-x64": true
   "@parcel/watcher": false
   "@sentry/cli": false
   esbuild: false

@@ -1,0 +1,14 @@
+# Only what the build needs, so other changes don't invalidate its cache
+.git
+.env*
+.data
+.nuxt
+.output
+node_modules
+.aiwork
+.claude
+.vite-hooks
+docs
+fixtures
+tests
+*.md

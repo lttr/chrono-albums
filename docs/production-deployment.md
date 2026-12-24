@@ -1,6 +1,12 @@
 # Production Deployment
 
-Coolify-managed Node.js server running in Docker on VPS. The image is built with Railpack: set **Build strategy** to **Railpack** in Coolify. Node comes from `.node-version`, pnpm from `packageManager`, the start command from `railpack.json`.
+Coolify-managed Node.js server running in Docker on VPS. The image is built from the `Dockerfile`: set **Build strategy** to **Dockerfile** in Coolify. The Node version comes from the `Dockerfile` (keep its major version in line with `.node-version`), pnpm from `packageManager`.
+
+## Image
+
+- The final image has only `.output`, `scripts/migrate.ts` and `curl`, which Coolify's health check needs. Copy any other file needed at runtime in the `Dockerfile`.
+- `.dockerignore` keeps files the build doesn't need out of it, so changing them doesn't trigger a new Nuxt build.
+- Dependencies are a separate layer, reinstalled only when `package.json`, the lockfile or `pnpm-workspace.yaml` changes.
 
 ## Storage Architecture
 
@@ -46,7 +52,7 @@ Coolify-managed Node.js server running in Docker on VPS. The image is built with
    - Source: `/data/coolify/applications/<app-id>/data`
    - Target: `/app/.data`
 
-3. Leave the start command in Coolify empty, `railpack.json` sets it (migrations, then the server)
+3. Leave the start command in Coolify empty, the `Dockerfile` sets it (migrations, then the server)
 
 4. Redeploy
 

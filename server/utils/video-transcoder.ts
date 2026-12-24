@@ -1,6 +1,6 @@
 import ffmpeg from "fluent-ffmpeg"
+import ffprobe from "@ffprobe-installer/ffprobe"
 import ffmpegPath from "ffmpeg-static"
-import ffprobePath from "ffprobe-static"
 import { createWriteStream, existsSync } from "fs"
 import { readdir, readFile, stat, unlink, mkdir } from "fs/promises"
 import { join } from "path"
@@ -9,7 +9,7 @@ import { pipeline } from "stream/promises"
 import { blob } from "hub:blob"
 
 ffmpeg.setFfmpegPath(ffmpegPath!)
-ffmpeg.setFfprobePath(ffprobePath.path)
+ffmpeg.setFfprobePath(ffprobe.path)
 
 const VIDEO_TEMP_DIR = ".data/temp/videos"
 
