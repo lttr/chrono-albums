@@ -172,10 +172,10 @@ Details:
 
 ### 2. Create and edit
 
-- [ ] Tools: `create_category`, `create_album`, `update_album` (title, year,
+- [x] Tools: `create_category`, `create_album`, `update_album` (title, year,
       month, category, sort order)
-- [ ] Extend the album PATCH route with the same function
-- [ ] Reuse the validation the web form uses, including the check that a
+- [x] Extend the album PATCH route with the same function
+- [x] Reuse the validation the web form uses, including the check that a
       category belongs to the project
 
 ### 3. Photo upload

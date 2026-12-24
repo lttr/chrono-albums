@@ -105,7 +105,8 @@ watch(
       title: albumInfo.value.title,
       year: albumInfo.value.year,
       month: albumInfo.value.month,
-      categoryId: albumInfo.value.categoryId,
+      // The database has null for an album without a category
+      categoryId: albumInfo.value.categoryId ?? undefined,
       projectId: projectId.value,
     })
     if (result.success) {

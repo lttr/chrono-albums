@@ -4,14 +4,9 @@ import {
   getRouterParam,
   readValidatedBody,
 } from "nuxt/server"
+import { updateAlbum } from "~~/server/utils/albums"
 import { requireAlbumMember } from "~~/server/utils/projectAccess"
-import { eq } from "drizzle-orm"
-import { z } from "zod"
-import { db, schema } from "hub:db"
-
-const updateSchema = z.object({
-  sortOrder: z.enum(["date", "name"]),
-})
+import { AlbumUpdateSchema } from "~~/shared/types/albums"
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, "id")
@@ -23,21 +18,6 @@ export default defineEventHandler(async (event) => {
   }
 
   await requireAlbumMember(event, id)
-
-  const body = await readValidatedBody(event, updateSchema)
-
-  const result = await db
-    .update(schema.album)
-    .set({ sortOrder: body.sortOrder })
-    .where(eq(schema.album.id, id))
-    .returning({ id: schema.album.id, sortOrder: schema.album.sortOrder })
-
-  if (!result.length) {
-    throw createError({
-      status: 404,
-      message: "Album not found",
-    })
-  }
-
-  return result[0]
+  const changes = await readValidatedBody(event, AlbumUpdateSchema)
+  return updateAlbum(id, changes)
 })

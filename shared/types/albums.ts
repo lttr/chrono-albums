@@ -35,13 +35,12 @@ export const AlbumSearchParamsSchema = z.object({
       z.gte(1, errorMessages.month),
       z.lte(12, errorMessages.month),
     ),
-  year: z.coerce
-    .number(errorMessages.year)
-    .check(
-      z.int(errorMessages.year),
-      z.lte(currentYear, errorMessages.year),
-      z.gte(firstYear, errorMessages.year),
-    ),
+  year: z.coerce.number(errorMessages.year).check(
+    z.int(errorMessages.year),
+    z.gte(firstYear, errorMessages.year),
+    // Not a constant, the server can run past the end of the year
+    z.refine((year) => year <= new Date().getFullYear(), errorMessages.year),
+  ),
   categoryId: z
     .string(errorMessages.category)
     .check(z.minLength(1, errorMessages.category))
@@ -52,3 +51,18 @@ export const AlbumSearchParamsSchema = z.object({
 })
 
 export type AlbumSearchParams = z.infer<typeof AlbumSearchParamsSchema>
+
+/** Changes to an album; values left out stay as they are. */
+export const AlbumUpdateSchema = AlbumSearchParamsSchema.pick({
+  title: true,
+  month: true,
+  year: true,
+})
+  .extend({
+    // Null takes the album out of its category
+    categoryId: AlbumSearchParamsSchema.shape.categoryId.unwrap().nullable(),
+    sortOrder: z.enum(["date", "name"]),
+  })
+  .partial()
+
+export type AlbumUpdate = z.infer<typeof AlbumUpdateSchema>

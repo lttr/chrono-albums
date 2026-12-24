@@ -39,7 +39,7 @@
 </template>
 
 <script lang="ts" setup>
-import * as z from "zod"
+import { CategoryFormSchema } from "~~/shared/types/categories"
 
 definePageMeta({
   layout: "admin",
@@ -67,20 +67,11 @@ const errors = reactive({
 const isSubmitting = ref(false)
 const submitError = ref("")
 
-const CategoryFormSchema = z.object({
-  name: z
-    .string()
-    .check(
-      z.minLength(1, "Název kategorie je povinný"),
-      z.maxLength(100, "Název kategorie je příliš dlouhý"),
-    ),
-})
-
 async function onSubmit() {
   errors.name = ""
   submitError.value = ""
 
-  const result = z.safeParse(CategoryFormSchema, form)
+  const result = CategoryFormSchema.safeParse(form)
   if (!result.success) {
     for (const issue of result.error.issues) {
       if (issue.path[0] === "name") {

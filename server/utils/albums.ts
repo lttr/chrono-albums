@@ -1,7 +1,11 @@
 import { createError } from "nuxt/server"
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { checkCategoryInProject } from "~~/server/utils/categories"
 import { projectIdsOfUser } from "~~/server/utils/projectAccess"
+import { generateSlug } from "~~/server/utils/slug"
+import type { AlbumUpdate } from "~~/shared/types/albums"
+import type { NewAlbum } from "~~/shared/types/db"
 
 interface AlbumFilter {
   projectId?: string
@@ -110,4 +114,62 @@ export async function getAlbumWithMedia(id: string) {
     album,
     media: mediaWithUrls,
   }
+}
+
+/**
+ * Create an album, unless one with the ID exists. Doesn't check access, see
+ * `checkProjectMember`.
+ */
+export async function createAlbum(values: NewAlbum) {
+  if (values.categoryId) {
+    await checkCategoryInProject(values.categoryId, values.projectId)
+  }
+
+  try {
+    await db
+      .insert(schema.album)
+      .values({ ...values, slug: generateSlug() })
+      // The uploader sends several files, and so the album, at once
+      .onConflictDoNothing({ target: schema.album.id })
+  } catch (error) {
+    console.error("Failed to create album:", error)
+    throw createError({
+      status: 500,
+      message: "Failed to create album",
+      data: error instanceof Error ? { message: error.message } : undefined,
+    })
+  }
+}
+
+/** Change an album. Doesn't check access, see `checkAlbumMember`. */
+export async function updateAlbum(id: string, changes: AlbumUpdate) {
+  if (Object.keys(changes).length === 0) {
+    throw createError({ status: 400, message: "Nothing to update" })
+  }
+
+  const album = await db
+    .select({ projectId: schema.album.projectId })
+    .from(schema.album)
+    .where(eq(schema.album.id, id))
+    .get()
+  if (!album) {
+    throw createError({ status: 404, message: "Album not found" })
+  }
+  if (changes.categoryId) {
+    await checkCategoryInProject(changes.categoryId, album.projectId)
+  }
+
+  return db
+    .update(schema.album)
+    .set(changes)
+    .where(eq(schema.album.id, id))
+    .returning({
+      id: schema.album.id,
+      title: schema.album.title,
+      month: schema.album.month,
+      year: schema.album.year,
+      categoryId: schema.album.categoryId,
+      sortOrder: schema.album.sortOrder,
+    })
+    .get()
 }

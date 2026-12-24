@@ -11,6 +11,9 @@ import { z } from "zod"
 const idSchema = z.object({ id: z.string() })
 const uploadSchema = z.object({ originalPath: z.string() })
 
+const albumResultSchema = z.object({ album: idSchema })
+const categoryResultSchema = z.object({ category: idSchema })
+
 const toolResultSchema = z.object({
   result: z.object({
     isError: z.boolean().optional(),
@@ -320,6 +323,34 @@ describe("API access", async () => {
     expect(response.status).toBe(400)
   })
 
+  it.each([
+    ["a category of another project", { categoryId: "c2" }],
+    ["an invalid month", { month: 13 }],
+    ["no changes", {}],
+  ])("rejects an album update with %s", async (_, changes) => {
+    const response = await as(owner, "PATCH", "/api/albums/a1", changes)
+    expect(response.status).toBe(400)
+  })
+
+  it("updates only the given values of an album", async () => {
+    const created = await as(
+      owner,
+      "POST",
+      "/api/albums",
+      newAlbum({ id: "a-patch", categoryId: "c1" }),
+    )
+    expect(created.status).toBe(200)
+
+    const path = "/api/albums/a-patch"
+    const changes = { title: "Changed", year: 2021, categoryId: null }
+    expect((await as(owner, "PATCH", path, changes)).status).toBe(200)
+
+    const album = await as(owner, "GET", path)
+    expect(await album.json()).toMatchObject({
+      album: { ...changes, month: 1, sortOrder: "date", projectId: "p1" },
+    })
+  })
+
   it("rejects an album ID that another project uses", async () => {
     const response = await as(
       owner,
@@ -437,7 +468,49 @@ describe("API access", async () => {
     })
   })
 
+  it("MCP creates a category and an album, and updates the album", async () => {
+    const category = await callTool("create_category", {
+      projectId: "p1",
+      name: "Trips",
+    })
+    const categoryId = categoryResultSchema.parse(category.structuredContent)
+      .category.id
+
+    const values = { title: "Trip", month: 5, year: 2024, projectId: "p1" }
+    const created = await callTool("create_album", { ...values, categoryId })
+    expect(created.structuredContent).toMatchObject({
+      album: { ...values, categoryId, categoryName: "Trips" },
+    })
+    const albumId = albumResultSchema.parse(created.structuredContent).album.id
+
+    const updated = await callTool("update_album", {
+      albumId,
+      month: 6,
+      categoryId: null,
+      sortOrder: "name",
+    })
+    expect(updated.structuredContent).toMatchObject({
+      album: { ...values, month: 6, categoryId: null, sortOrder: "name" },
+    })
+  })
+
+  const mcpAlbum = { title: "Trip", month: 5, year: 2024, projectId: "p1" }
+
   it.each<[string, object, string]>([
+    ["create_category", { projectId: "p2", name: "No" }, "[403] Access denied"],
+    ["create_album", { ...mcpAlbum, projectId: "p2" }, "[403] Access denied"],
+    [
+      "create_album",
+      { ...mcpAlbum, categoryId: "c2" },
+      "[400] Category is not in this project",
+    ],
+    ["update_album", { albumId: "a2", month: 2 }, "[403] Access denied"],
+    [
+      "update_album",
+      { albumId: "a1", categoryId: "c2" },
+      "[400] Category is not in this project",
+    ],
+    ["update_album", { albumId: "a1" }, "[400] Nothing to update"],
     ["get_album", { albumId: "a2" }, "[403] Access denied"],
     ["get_album", { albumId: "none" }, "[404] Album not found"],
     ["list_albums", { projectId: "p2" }, "[403] Access denied"],
@@ -446,5 +519,14 @@ describe("API access", async () => {
     const result = await callTool(name, args)
     expect(result.isError).toBe(true)
     expect(result.content[0]?.text).toContain(message)
+  })
+
+  it("MCP names the invalid value", async () => {
+    const response = await mcp(
+      "tools/call",
+      { name: "create_album", arguments: { ...mcpAlbum, title: "No" } },
+      { authorization: `Bearer ${mcpToken}` },
+    )
+    expect(await response.text()).toContain("3-70 znaků")
   })
 })
