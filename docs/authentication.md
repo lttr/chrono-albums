@@ -23,6 +23,8 @@ Copy `.env.example` to `.env` and fill in:
 | `NUXT_AUTH_GOOGLE_CLIENT_ID`     | From Google Cloud Console                                                      |
 | `NUXT_AUTH_GOOGLE_CLIENT_SECRET` | From Google Cloud Console                                                      |
 | `NUXT_PUBLIC_MOCK_AUTH`          | Set to `true` to bypass auth (dev only)                                        |
+| `NUXT_MCP_TOKEN`                 | Bearer token for the MCP server, e.g. from `openssl rand -base64 32`           |
+| `NUXT_MCP_USER_EMAIL`            | Email of the user the MCP server acts as                                       |
 
 ## Google OAuth Setup
 
@@ -37,6 +39,10 @@ Copy `.env.example` to `.env` and fill in:
 ## Mock Auth Mode
 
 For local development without Google OAuth setup, set `NUXT_PUBLIC_MOCK_AUTH=true`. This bypasses real authentication and uses a predefined mock user.
+
+## MCP Server
+
+The MCP server at `/mcp` doesn't use sessions. A client sends `Authorization: Bearer <NUXT_MCP_TOKEN>` and then acts as the user with `NUXT_MCP_USER_EMAIL`, with that user's project roles. Requests get 401 when the token is wrong or not configured, and when no such user has signed in yet. In mock auth mode the client acts as the mock user, but still needs the token.
 
 ## Key Design Decision
 

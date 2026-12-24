@@ -6,11 +6,18 @@ export default defineNuxtConfig({
     "@nuxt/icon",
     "@nuxt/image",
     "@nuxtjs/color-mode",
+    "@nuxtjs/mcp-toolkit",
     "@nuxtjs/plausible",
     "@nuxtjs/seo",
     "@lttr/nuxt-puleo",
     "@sentry/nuxt/module",
   ],
+  runtimeConfig: {
+    mcp: {
+      token: "",
+      userEmail: "",
+    },
+  },
   components: { dirs: [] },
   imports: { scan: false },
   css: ["~/assets/css/main.css"],
@@ -60,6 +67,10 @@ export default defineNuxtConfig({
   aiReady: false,
   ogImage: {
     enabled: false,
+  },
+  mcp: {
+    name: "Chrono Albums",
+    autoImports: false,
   },
   plausible: {
     ignoredHostnames: ["localhost"],

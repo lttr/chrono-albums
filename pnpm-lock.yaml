@@ -204,6 +204,9 @@ importers:
       '@nuxthub/core':
         specifier: ^0.10.17
         version: 0.10.17(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(@nuxt/schema@4.7.1)(confbox@0.3.2)(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.0)(kysely@0.29.10)))(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(typescript@6.0.3)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))(vue-tsc@3.4.4(typescript@6.0.3))
+      '@nuxtjs/mcp-toolkit':
+        specifier: 1.0.0-beta.16
+        version: 1.0.0-beta.16(c4f1a6099d099a877bb7e61989a5854b)
       '@sentry/nuxt':
         specifier: ^10.78.2
         version: 10.78.2(@cloudflare/workers-types@4.20260702.1)(@opentelemetry/api@1.9.1)(@opentelemetry/core@2.12.2(@opentelemetry/api@1.9.1))(@opentelemetry/instrumentation@0.220.0(@opentelemetry/api@1.9.1)(supports-color@10.2.2))(@opentelemetry/sdk-trace-base@2.12.2(@opentelemetry/api@1.9.1))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(magicast@0.5.5)(nuxt@4.7.1(2614fc510817fdb837c22e5876685e55))(rollup@4.71.1)(supports-color@10.2.2)(vue@3.5.48(typescript@6.0.3))
@@ -282,7 +285,7 @@ importers:
         version: 2.2.1(@nuxt/schema@4.7.1)(@types/node@26.6.12)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))(unstorage@1.17.6(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.0)(kysely@0.29.10))))
       '@nuxt/test-utils':
         specifier: ^4.5.0
-        version: 4.5.0(bbe320b4c32d4364996c8405ea07b63b)
+        version: 4.5.0(cd7114e7e37c28fbdfcce30574f83179)
       '@nuxtjs/color-mode':
         specifier: ^4.2.0
         version: 4.2.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))
@@ -2130,6 +2133,29 @@ packages:
 
   '@nuxtjs/color-mode@4.2.0':
     resolution: {integrity: sha512-qKu/AkVM3+44ty9ieylsvSN6soeJRV/l7LXXXVjrq6NkPFQGhNnTU4K/h0/bGkd1VsiP42ZpWYfKXrNyCGcmaA==}
+
+  '@nuxtjs/mcp-toolkit@1.0.0-beta.16':
+    resolution: {integrity: sha512-A9Xx0Q/riHFpTgHrkaqlaHUr7g5Uneef6p8g134aTc1hNJ8FpEZTkOpRpDBpDXpjIdwh5sVjONI6PVuN2gMbuA==}
+    peerDependencies:
+      '@modelcontextprotocol/client': ^2.0.0
+      '@modelcontextprotocol/server': ^2.4.0
+      '@opentelemetry/api': ^1.9.0
+      '@vercel/otel': ^2.3.0
+      evlog: '>=2.38.0'
+      vue: ^3.5.41
+    peerDependenciesMeta:
+      '@modelcontextprotocol/client':
+        optional: true
+      '@modelcontextprotocol/server':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@vercel/otel':
+        optional: true
+      evlog:
+        optional: true
+      vue:
+        optional: true
 
   '@nuxtjs/plausible@2.0.1':
     resolution: {integrity: sha512-Edr7oFIeZ9Og2lS21NhC3MRgcR7X9H1Hyjve8EsM2CycJGBlCcGKHs0+vi4KpbCVi33VlTXUUYNRPtGyeUX6Fw==}
@@ -5477,6 +5503,11 @@ packages:
     resolution: {integrity: sha512-O1Ld7Dr+nqPnmGpdhzLmMTQ4vAsD+rHwMm1NLUmoUFFymBOMKxCCrtDxqdBRYXdeEPEi3SyoR4TizJLQrnKBNA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
 
+  h3-mcp@0.2.0:
+    resolution: {integrity: sha512-E75sg5luZAqT9VZcw0avrWB0qpoNbd5IxCswV83cUI2lLMLqhscFcN3fecAir98tTEFFEHzxIisNwGBSD8yy2A==}
+    peerDependencies:
+      h3: ^2.0.1-rc.27
+
   h3@1.15.11:
     resolution: {integrity: sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg==}
 
@@ -5707,6 +5738,9 @@ packages:
 
   jose@6.1.3:
     resolution: {integrity: sha512-0TpaTfihd4QMNwrz/ob2Bp7X04yuxJkjRGi4aKmOqwhov54i6u79oCv7T+C7lo70MKH6BesI3vscD1yb/yzKXQ==}
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-base64@3.9.11:
     resolution: {integrity: sha512-5reCJYPiIOJl+K3uUO/++s/Rylw+aoMSHur11GZ2vN85gJ0/gYyNxUU6Zi6oKABmrmvJTwpme3Z8pCGLcOVu9A==}
@@ -6071,6 +6105,33 @@ packages:
 
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
+
+  nitro-mcp-toolkit@1.0.0-beta.16:
+    resolution: {integrity: sha512-qNIFGSO9jZdeVqWXd4Hi4mLPySU1P9r8ZqWumSxE/68qN5ZrCH7Hd87y+XKpPaP6socOEVPRbZEhdCt5pzk8zg==}
+    engines: {node: '>=20.19'}
+    peerDependencies:
+      '@modelcontextprotocol/client': ^2.0.0
+      '@modelcontextprotocol/server': ^2.4.0
+      '@opentelemetry/api': ^1.9.0
+      '@vercel/otel': ^2.3.0
+      evlog: '>=2.38.0'
+      nitro: 3.0.260610-beta || ^3.0.261103-rc || ^3.0.0
+      nitropack: ^2.13.4
+    peerDependenciesMeta:
+      '@modelcontextprotocol/client':
+        optional: true
+      '@modelcontextprotocol/server':
+        optional: true
+      '@opentelemetry/api':
+        optional: true
+      '@vercel/otel':
+        optional: true
+      evlog:
+        optional: true
+      nitro:
+        optional: true
+      nitropack:
+        optional: true
 
   nitropack@2.14.0:
     resolution: {integrity: sha512-QfKn/WcQ+aJoSv9TCvh2TAknAzlcSCF0SNiLyqTlOVelLxod/u6AdQM+Z5MLgE8UrOU1SbwhbG1/q8us2yp8Pg==}
@@ -9337,7 +9398,7 @@ snapshots:
   '@modelcontextprotocol/server@2.6.0':
     dependencies:
       '@modelcontextprotocol/core': 2.6.0
-      '@opentelemetry/api': 1.9.0
+      '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
   '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.10.0)(@emnapi/runtime@1.10.0)':
@@ -9927,7 +9988,7 @@ snapshots:
       rc9: 3.1.0
       std-env: 4.3.0
 
-  '@nuxt/test-utils@4.5.0(bbe320b4c32d4364996c8405ea07b63b)':
+  '@nuxt/test-utils@4.5.0(cd7114e7e37c28fbdfcce30574f83179)':
     dependencies:
       '@clack/prompts': 1.9.0
       '@nuxt/devtools-kit': 3.4.4(@nuxt/schema@4.7.1)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))
@@ -9954,7 +10015,7 @@ snapshots:
       '@nuxt/schema': 4.7.1
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vue/test-utils': 2.6.0(@vue/compiler-dom@3.5.48)(@vue/server-renderer@3.5.48)(vue@3.5.48(typescript@6.0.3))
-      h3: 1.15.11
+      h3: 2.1.2(crossws@0.4.17(srvx@1.0.11))
       happy-dom: 21.0.4
       nuxt: 4.7.1(2614fc510817fdb837c22e5876685e55)
       vite: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1)'
@@ -10180,6 +10241,34 @@ snapshots:
       - oxc-parser
       - rolldown
       - unplugin
+
+  '@nuxtjs/mcp-toolkit@1.0.0-beta.16(c4f1a6099d099a877bb7e61989a5854b)':
+    dependencies:
+      '@nuxt/devtools-kit': 3.4.4(@nuxt/schema@4.7.1)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))
+      '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))
+      nitro-mcp-toolkit: 1.0.0-beta.16(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(@opentelemetry/api@1.9.1)(crossws@0.4.17(srvx@1.0.11))(nitropack@2.14.0(@libsql/client@0.18.0)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(acorn@8.19.2)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.0)(kysely@0.29.10))(oxc-parser@0.163.0)(rolldown@1.3.4)(srvx@1.0.11)(supports-color@10.2.2))
+      pathe: 2.0.3
+    optionalDependencies:
+      '@modelcontextprotocol/client': 2.6.0
+      '@modelcontextprotocol/server': 2.6.0
+      '@opentelemetry/api': 1.9.1
+      vue: 3.5.48(typescript@6.0.3)
+    transitivePeerDependencies:
+      - '@nuxt/schema'
+      - confbox
+      - crossws
+      - dotenv
+      - giget
+      - jiti
+      - magic-string
+      - mlly
+      - nitro
+      - nitropack
+      - ocache
+      - oxc-parser
+      - rolldown
+      - unplugin
+      - vite
 
   '@nuxtjs/plausible@2.0.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.2)(jiti@2.7.0)(magic-string@1.5.2)(mlly@1.8.2)(oxc-parser@0.163.0)(rolldown@1.3.4)(unplugin@3.8.0(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.71.1))':
     dependencies:
@@ -13096,6 +13185,10 @@ snapshots:
     dependencies:
       duplexer: 0.1.2
 
+  h3-mcp@0.2.0(h3@2.1.2(crossws@0.4.17(srvx@1.0.11))):
+    dependencies:
+      h3: 2.1.2(crossws@0.4.17(srvx@1.0.11))
+
   h3@1.15.11:
     dependencies:
       cookie-es: 1.2.3
@@ -13313,6 +13406,8 @@ snapshots:
   jiti@2.7.0: {}
 
   jose@6.1.3: {}
+
+  jose@6.3.1: {}
 
   js-base64@3.9.11: {}
 
@@ -13650,6 +13745,23 @@ snapshots:
     optional: true
 
   natural-compare@1.4.0: {}
+
+  nitro-mcp-toolkit@1.0.0-beta.16(@modelcontextprotocol/client@2.6.0)(@modelcontextprotocol/server@2.6.0)(@opentelemetry/api@1.9.1)(crossws@0.4.17(srvx@1.0.11))(nitropack@2.14.0(@libsql/client@0.18.0)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(acorn@8.19.2)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.0)(kysely@0.29.10))(oxc-parser@0.163.0)(rolldown@1.3.4)(srvx@1.0.11)(supports-color@10.2.2)):
+    dependencies:
+      h3: 2.1.2(crossws@0.4.17(srvx@1.0.11))
+      h3-mcp: 0.2.0(h3@2.1.2(crossws@0.4.17(srvx@1.0.11)))
+      jose: 6.3.1
+      pathe: 2.0.3
+      tinyglobby: 0.2.17
+      yaml: 2.9.1
+    optionalDependencies:
+      '@modelcontextprotocol/client': 2.6.0
+      '@modelcontextprotocol/server': 2.6.0
+      '@opentelemetry/api': 1.9.1
+      nitropack: 2.14.0(@libsql/client@0.18.0)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(acorn@8.19.2)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.0)(kysely@0.29.10))(oxc-parser@0.163.0)(rolldown@1.3.4)(srvx@1.0.11)(supports-color@10.2.2)
+    transitivePeerDependencies:
+      - crossws
+      - ocache
 
   nitropack@2.14.0(@libsql/client@0.18.0)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(acorn@8.19.2)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.9.0)(kysely@0.29.10))(oxc-parser@0.163.0)(rolldown@1.3.4)(srvx@1.0.11)(supports-color@10.2.2):
     dependencies:
@@ -16035,7 +16147,7 @@ snapshots:
 
   vitest-environment-nuxt@2.0.0:
     dependencies:
-      '@nuxt/test-utils': 4.5.0(bbe320b4c32d4364996c8405ea07b63b)
+      '@nuxt/test-utils': 4.5.0(cd7114e7e37c28fbdfcce30574f83179)
 
   vitest@5.1.2(@opentelemetry/api@1.9.0)(@types/node@26.6.12)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(esbuild@0.28.2)(jiti@2.7.0)(stylus@0.57.0(supports-color@10.2.2))(terser@5.51.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.39)(vue-tsc@3.4.4(typescript@6.0.3))(yaml@2.9.1))(happy-dom@21.0.4):
     dependencies:

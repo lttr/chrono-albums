@@ -5,6 +5,36 @@ import { requireAuthSession } from "~~/server/utils/mockAuth"
 
 type AuthEvent = Parameters<typeof requireAuthSession>[0]
 
+/** Respond with 403 unless the user is a member of the project (owner included). */
+export async function checkProjectMember(userId: string, projectId: string) {
+  if (!(await getProjectRole(userId, projectId))) {
+    throw createError({ status: 403, message: "Access denied" })
+  }
+}
+
+/** Like `checkProjectMember`, but only the owner passes. */
+export async function checkProjectOwner(userId: string, projectId: string) {
+  if ((await getProjectRole(userId, projectId)) !== "owner") {
+    throw createError({
+      status: 403,
+      message: "Only the project owner can do this",
+    })
+  }
+}
+
+/** Like `checkProjectMember`, for the project the album belongs to. */
+export async function checkAlbumMember(userId: string, albumId: string) {
+  const album = await db
+    .select({ projectId: schema.album.projectId })
+    .from(schema.album)
+    .where(eq(schema.album.id, albumId))
+    .get()
+  if (!album) {
+    throw createError({ status: 404, message: "Album not found" })
+  }
+  await checkProjectMember(userId, album.projectId)
+}
+
 /**
  * Get the auth session of a project member (owner included), or respond with
  * 401 without a session and 403 for everyone else.
@@ -14,38 +44,23 @@ export async function requireProjectMember(
   projectId: string,
 ) {
   const session = await requireAuthSession(event)
-  if (!(await getProjectRole(session.user.id, projectId))) {
-    throw createError({ status: 403, message: "Access denied" })
-  }
+  await checkProjectMember(session.user.id, projectId)
   return session
 }
 
 /** Like `requireProjectMember`, but only the owner passes. */
 export async function requireProjectOwner(event: AuthEvent, projectId: string) {
   const session = await requireAuthSession(event)
-  if ((await getProjectRole(session.user.id, projectId)) !== "owner") {
-    throw createError({
-      status: 403,
-      message: "Only the project owner can do this",
-    })
-  }
+  await checkProjectOwner(session.user.id, projectId)
   return session
 }
 
 /** Like `requireProjectMember`, for the project the album belongs to. */
 export async function requireAlbumMember(event: AuthEvent, albumId: string) {
   // Before the lookup, so visitors can't find out which albums exist
-  await requireAuthSession(event)
-
-  const album = await db
-    .select({ projectId: schema.album.projectId })
-    .from(schema.album)
-    .where(eq(schema.album.id, albumId))
-    .get()
-  if (!album) {
-    throw createError({ status: 404, message: "Album not found" })
-  }
-  return requireProjectMember(event, album.projectId)
+  const session = await requireAuthSession(event)
+  await checkAlbumMember(session.user.id, albumId)
+  return session
 }
 
 /** Subquery with the IDs of the user's projects, for use in `inArray()`. */

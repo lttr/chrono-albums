@@ -84,6 +84,7 @@ API routes enforce the table with the helpers in `server/utils/projectAccess.ts`
 - `requireProjectMember(event, projectId)` - owner or member
 - `requireProjectOwner(event, projectId)` - owner only
 - `requireAlbumMember(event, albumId)` - owner or member of the album's project
+- `checkProjectMember`, `checkProjectOwner`, `checkAlbumMember` - the same checks for a user ID, for callers without a session such as the MCP tools
 - `projectIdsOfUser(userId)` - subquery that limits lists to the user's projects
 
 A unique index keeps a project from having two owners.

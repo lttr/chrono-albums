@@ -25,6 +25,7 @@
     "@libsql/client": "^0.18.0",
     "@lttr/puleo": "^0.8.1",
     "@nuxthub/core": "^0.10.17",
+    "@nuxtjs/mcp-toolkit": "1.0.0-beta.16",
     "@sentry/nuxt": "^10.78.2",
     "better-auth": "~1.6.35",
     "compressorjs": "^1.4.0",

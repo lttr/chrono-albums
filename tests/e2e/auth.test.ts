@@ -11,12 +11,21 @@ import { z } from "zod"
 const idSchema = z.object({ id: z.string() })
 const uploadSchema = z.object({ originalPath: z.string() })
 
+const toolResultSchema = z.object({
+  result: z.object({
+    isError: z.boolean().optional(),
+    content: z.array(z.object({ text: z.string() })),
+    structuredContent: z.unknown().optional(),
+  }),
+})
+
 const secret = "e2e-only-secret-0123456789abcdef"
 // User IDs, also used as their session tokens
 const owner = "user-owner"
 const member = "user-member"
 const outsider = "user-outsider"
 const cookie = cookieOf(owner)
+const mcpToken = "e2e-only-mcp-token"
 
 const media1 = "00000000-0000-4000-8000-000000000001"
 const media2 = "00000000-0000-4000-8000-000000000002"
@@ -50,6 +59,30 @@ function as(user: string, method: string, path: string, body?: unknown) {
     headers: { cookie: cookieOf(user), "content-type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   })
+}
+
+function mcp(method: string, params: object, headers: Record<string, string>) {
+  return fetch("/mcp", {
+    method: "POST",
+    headers: {
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+      "mcp-protocol-version": "2025-06-18",
+      ...headers,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  })
+}
+
+/** Call an MCP tool as the configured user, who is the member of p1. */
+async function callTool(name: string, args: object = {}) {
+  const response = await mcp(
+    "tools/call",
+    { name, arguments: args },
+    { authorization: `Bearer ${mcpToken}` },
+  )
+  expect(response.status).toBe(200)
+  return toolResultSchema.parse(await response.json()).result
 }
 
 async function idsSeenBy(user: string, path: string) {
@@ -119,6 +152,8 @@ describe("API access", async () => {
       // Set as in production; an http URL keeps the plain cookie name
       NUXT_PUBLIC_AUTH_URL: "http://localhost:3000",
       NUXT_PUBLIC_MOCK_AUTH: "false",
+      NUXT_MCP_TOKEN: mcpToken,
+      NUXT_MCP_USER_EMAIL: `${member}@Example.com`,
     },
   })
 
@@ -349,5 +384,67 @@ describe("API access", async () => {
       { userId: outsider, role: "owner" },
       { userId: member, role: "member" },
     ])
+  })
+
+  it.each<[string, Record<string, string>]>([
+    ["no token", {}],
+    ["a wrong token", { authorization: "Bearer wrong" }],
+    ["an empty token", { authorization: "Bearer " }],
+    ["a session only", { cookie }],
+  ])("MCP returns 401 for %s", async (_, headers) => {
+    const response = await mcp("tools/list", {}, headers)
+    expect(response.status).toBe(401)
+  })
+
+  it("MCP lists only the data of the user's projects", async () => {
+    const { structuredContent: projects } = await callTool("list_projects")
+    expect(projects).toMatchObject({
+      projects: expect.arrayContaining([expect.objectContaining({ id: "p1" })]),
+    })
+    expect(JSON.stringify(projects)).not.toContain('"p2"')
+
+    const { structuredContent: categories } = await callTool("list_categories")
+    expect(JSON.stringify(categories)).toContain('"c1"')
+    expect(JSON.stringify(categories)).not.toContain('"c2"')
+
+    const { structuredContent: albums } = await callTool("list_albums")
+    expect(JSON.stringify(albums)).toContain('"a1"')
+    expect(JSON.stringify(albums)).not.toContain('"a2"')
+  })
+
+  it("MCP filters albums", async () => {
+    const inCategory = await callTool("list_albums", { categoryId: "c1" })
+    expect(inCategory.structuredContent).toMatchObject({
+      albums: [{ id: "a1" }],
+    })
+    const inYear = await callTool("list_albums", { year: 1999 })
+    expect(inYear.structuredContent).toEqual({ albums: [] })
+  })
+
+  it("MCP returns an album, with its media on request", async () => {
+    const summary = await callTool("get_album", { albumId: "a1" })
+    expect(summary.structuredContent).toMatchObject({
+      album: { id: "a1", categoryName: "C1", mediaCount: expect.any(Number) },
+    })
+    expect(summary.structuredContent).not.toHaveProperty("media")
+
+    const full = await callTool("get_album", {
+      albumId: "a1",
+      includeMedia: true,
+    })
+    expect(full.structuredContent).toMatchObject({
+      media: expect.arrayContaining([expect.objectContaining({ id: media1 })]),
+    })
+  })
+
+  it.each<[string, object, string]>([
+    ["get_album", { albumId: "a2" }, "[403] Access denied"],
+    ["get_album", { albumId: "none" }, "[404] Album not found"],
+    ["list_albums", { projectId: "p2" }, "[403] Access denied"],
+    ["list_categories", { projectId: "p2" }, "[403] Access denied"],
+  ])("MCP %s with %o is refused", async (name, args, message) => {
+    const result = await callTool(name, args)
+    expect(result.isError).toBe(true)
+    expect(result.content[0]?.text).toContain(message)
   })
 })
