@@ -180,18 +180,18 @@ Details:
 
 ### 3. Photo upload
 
-- [ ] Extract `ingestImage()` from `upload.post.ts` and `media/index.post.ts`
-- [ ] Server-side EXIF: date taken and GPS, stored in the same format as the web
+- [x] Extract `ingestImage()` from `upload.post.ts` and `media/index.post.ts`
+- [x] Server-side EXIF: date taken and GPS, stored in the same format as the web
       uploader
-- [ ] Store a JPEG within limits byte for byte. `generateVariants` means to do
+- [x] Store a JPEG within limits byte for byte. `generateVariants` means to do
       this, but its pass-through encodes at sharp's default quality 80
       (confirmed: output is identical to an explicit quality 80). Fixing it
       also improves web uploads.
-- [ ] Shared format contract; use it in validation, variants and the tool
-- [ ] `create_upload_url` tool and the PUT route
-- [ ] Server `instructions` and the `upload-album` skill over MCP, including what
+- [x] Shared format contract; use it in validation, variants and the tool
+- [x] `create_upload_url` tool and the PUT route
+- [x] Server `instructions` and the `upload-album` skill over MCP, including what
       to do with files listed in `unreadable` or `failed`
-- [ ] Lightbox download button: link to `/m/<slug>/original` for photos, with all
+- [x] Lightbox download button: link to `/m/<slug>/original` for photos, with all
       EXIF including GPS. Videos keep the current link.
 
 ### 4. Later, when needed

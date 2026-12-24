@@ -3,6 +3,7 @@ import "photoswipe/style.css"
 
 interface LightboxMedia {
   fullUrl: string
+  originalUrl: string
   thumbnailUrl: string
   width: number | null
   height: number | null
@@ -22,6 +23,7 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
       msrc: item.thumbnailUrl,
       width: item.width ?? 1600,
       height: item.height ?? 1200,
+      downloadUrl: item.kind === "video" ? item.fullUrl : item.originalUrl,
       // Custom properties for video handling
       type: item.kind === "video" ? "video" : "image",
       posterUrl: item.posterUrl,
@@ -157,7 +159,7 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
           el.setAttribute("title", "Download")
 
           pswp.on("change", () => {
-            el.setAttribute("href", pswp.currSlide?.data.src ?? "")
+            el.setAttribute("href", pswp.currSlide?.data.downloadUrl ?? "")
           })
         },
       })

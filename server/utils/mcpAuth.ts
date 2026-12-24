@@ -1,9 +1,9 @@
-import { createHash, timingSafeEqual } from "node:crypto"
 import { createError, useRuntimeConfig } from "nuxt/server"
 import type { McpEvent } from "@nuxtjs/mcp-toolkit/server"
 import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { isMockAuthEnabled, MOCK_USER } from "~~/server/utils/mockAuth"
+import { isSameSecret } from "~~/server/utils/secrets"
 
 /** Claims of the configured user for the right token, `false` for any other. */
 export async function validateMcpToken(token: string) {
@@ -35,12 +35,4 @@ export function mcpUserId(event: McpEvent) {
     throw createError({ status: 401, message: "Unauthorized" })
   }
   return userId
-}
-
-function isSameSecret(a: string, b: string) {
-  // Hashes have the equal length that timingSafeEqual needs
-  const [hashA, hashB] = [a, b].map((value) =>
-    createHash("sha256").update(value).digest(),
-  )
-  return timingSafeEqual(hashA!, hashB!)
 }

@@ -1,17 +1,14 @@
 import Compressor from "compressorjs"
-import {
-  TARGET_JPEG_QUALITY,
-  TARGET_IMAGE_DIMENSION,
-} from "~~/shared/types/media"
+import { ORIGINAL_PHOTO } from "~~/shared/constants/photoFormat"
 
 export async function compressJpeg(jpegBlob: Blob): Promise<Blob> {
   return new Promise((resolve, reject) => {
     // oxlint-disable-next-line no-new -- compressorjs does its work in the constructor
     new Compressor(jpegBlob, {
-      quality: TARGET_JPEG_QUALITY,
+      quality: ORIGINAL_PHOTO.quality / 100,
       retainExif: true,
-      maxWidth: TARGET_IMAGE_DIMENSION,
-      maxHeight: TARGET_IMAGE_DIMENSION,
+      maxWidth: ORIGINAL_PHOTO.maxSide,
+      maxHeight: ORIGINAL_PHOTO.maxSide,
       mimeType: "image/jpeg",
 
       success(result) {

@@ -23,6 +23,7 @@ import type { MediaUploadData } from "../types/media"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { requireAlbumMember } from "~~/server/utils/projectAccess"
 import { generateVariants } from "../utils/image-variants"
+import { storeVariants } from "../utils/media"
 import {
   extractVideoPoster,
   ensureTempDir,
@@ -139,35 +140,12 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
 
   try {
     if (isImage) {
-      // Generate image variants
-      const { variants, metadata } = await generateVariants(uploadData.file)
-
-      const id = uploadData.id
-      const originalPath = `photos/${id}-original.jpg`
-      const fullPath = `photos/${id}-full.jpg`
-      const thumbnailPath = `photos/${id}-thumb.webp`
-
-      // Store all variants to blob in parallel
-      await Promise.all([
-        blob.put(originalPath, variants.original, {
-          addRandomSuffix: false,
-        }),
-        blob.put(fullPath, variants.full, { addRandomSuffix: false }),
-        blob.put(thumbnailPath, variants.thumbnail, {
-          addRandomSuffix: false,
-        }),
-      ])
-
-      return {
-        success: true,
+      const { id } = uploadData
+      const stored = await storeVariants(
         id,
-        lqip: variants.lqip,
-        thumbnailPath,
-        fullPath,
-        originalPath,
-        width: metadata.width,
-        height: metadata.height,
-      }
+        await generateVariants(uploadData.file),
+      )
+      return { success: true, id, ...stored }
     } else {
       // Video: extract poster, store original, enqueue transcoding
       const id = uploadData.id

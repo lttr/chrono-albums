@@ -1,10 +1,9 @@
 import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { z } from "zod"
-import { db, schema } from "hub:db"
 import { mediaInsertSchema } from "~~/server/db/schema"
+import { createMedia } from "~~/server/utils/media"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { requireAlbumMember } from "~~/server/utils/projectAccess"
-import { generateSlug } from "~~/server/utils/slug"
 import { enqueueTranscode } from "~~/server/utils/video-jobs"
 
 // Paths must be the ones /api/upload made for this ID. Any other path could
@@ -38,9 +37,9 @@ export default defineEventHandler(async (event) => {
   await requireAlbumMember(event, body.albumId)
 
   try {
-    const slug = generateSlug()
-
-    await db.insert(schema.media).values({ ...body, slug })
+    if (!(await createMedia(body))) {
+      throw new Error("Media ID is taken")
+    }
 
     // Enqueue video transcoding after media record exists
     if (body.kind === "video" && body.originalPath) {

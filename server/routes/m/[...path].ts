@@ -67,7 +67,7 @@ export default defineEventHandler(async (event) => {
   setHeader(
     event,
     "Content-Disposition",
-    `inline; filename="${media.originalName || media.fileName}"`,
+    inlineDisposition(media.originalName || media.fileName),
   )
 
   // Handle video media
@@ -138,3 +138,13 @@ export default defineEventHandler(async (event) => {
 
   return blob.serve(event, blobPath)
 })
+
+/** Headers can't hold every character, so the full name is sent encoded. */
+function inlineDisposition(name: string) {
+  const ascii = name.replace(/[^\x20-\x7e]|["\\%]/g, "_")
+  const encoded = encodeURIComponent(name).replace(
+    /['()*]/g,
+    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+  )
+  return `inline; filename="${ascii}"; filename*=UTF-8''${encoded}`
+}

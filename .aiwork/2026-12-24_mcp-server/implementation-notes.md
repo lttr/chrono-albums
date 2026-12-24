@@ -11,3 +11,11 @@
   previews and URLs. A full list of a big album would flood the agent's context.
 - **No `@modelcontextprotocol/*` packages are needed.** Only the toolkit's
   optional `sdk` engine and its test helpers use them.
+- **Not tested with real phone photos.** Phase 3 was checked with generated JPEGs
+  (rotated, with GPS, over the limit, a Czech file name), and date, location and
+  size matched the web uploader. Still to do by hand: a folder with real HEIC
+  files and a photo with unsaved Photo Cruiser edits.
+- **The skill over MCP was read only with a plain `resources/read`.** Check in
+  Claude Code that `upload-album` shows up as a skill after connecting to `/mcp`.
+- **Two exports of one photo make two photos.** The media ID comes from the bytes,
+  and there is no delete tool yet. The skill warns about it.

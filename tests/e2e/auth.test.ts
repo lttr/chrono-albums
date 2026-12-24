@@ -14,6 +14,9 @@ const uploadSchema = z.object({ originalPath: z.string() })
 const albumResultSchema = z.object({ album: idSchema })
 const categoryResultSchema = z.object({ category: idSchema })
 
+const uploadUrlSchema = z.object({ url: z.string() })
+const photoSchema = z.looseObject({ id: z.string(), status: z.string() })
+
 const toolResultSchema = z.object({
   result: z.object({
     isError: z.boolean().optional(),
@@ -86,6 +89,33 @@ async function callTool(name: string, args: object = {}) {
   )
   expect(response.status).toBe(200)
   return toolResultSchema.parse(await response.json()).result
+}
+
+async function uploadUrl(albumId: string) {
+  const result = await callTool("create_upload_url", { albumId })
+  const { url } = uploadUrlSchema.parse(result.structuredContent)
+  return new URL(url).pathname
+}
+
+function put(path: string, file: Buffer) {
+  return fetch(path, { method: "PUT", body: new Uint8Array(file) })
+}
+
+/** Photo with a date, a position and an orientation that turns it by 90°. */
+function takenPhoto(width: number, height: number) {
+  return sharp({ create: { width, height, channels: 3, background: "red" } })
+    .withMetadata({ orientation: 6 })
+    .withExifMerge({
+      IFD2: { DateTimeOriginal: "2024:07:01 12:30:00" },
+      IFD3: {
+        GPSLatitudeRef: "N",
+        GPSLatitude: "50/1 30/1 0/1",
+        GPSLongitudeRef: "W",
+        GPSLongitude: "14/1 15/1 0/1",
+      },
+    })
+    .jpeg()
+    .toBuffer()
 }
 
 async function idsSeenBy(user: string, path: string) {
@@ -512,6 +542,7 @@ describe("API access", async () => {
     ],
     ["update_album", { albumId: "a1" }, "[400] Nothing to update"],
     ["get_album", { albumId: "a2" }, "[403] Access denied"],
+    ["create_upload_url", { albumId: "a2" }, "[403] Access denied"],
     ["get_album", { albumId: "none" }, "[404] Album not found"],
     ["list_albums", { projectId: "p2" }, "[403] Access denied"],
     ["list_categories", { projectId: "p2" }, "[403] Access denied"],
@@ -519,6 +550,153 @@ describe("API access", async () => {
     const result = await callTool(name, args)
     expect(result.isError).toBe(true)
     expect(result.content[0]?.text).toContain(message)
+  })
+
+  it("adds a photo unchanged, and only once", async () => {
+    const url = await uploadUrl("a1")
+    const photo = await takenPhoto(80, 40)
+    const sent = await put(`${url}/D%C4%9Bti%201.jpg`, photo)
+    expect(sent.status).toBe(201)
+    const created = photoSchema.parse(await sent.json())
+    expect(created).toMatchObject({
+      status: "created",
+      // Upright, as the EXIF orientation says
+      original: { action: "stored-unchanged", width: 40, height: 80 },
+      dateTaken: "2024-07-01T10:30:00.000Z",
+      hasLocation: true,
+      warnings: [],
+    })
+
+    const again = await put(`${url}/copy.jpg`, photo)
+    expect(again.status).toBe(200)
+    expect(await again.json()).toEqual({ ...created, status: "already-exists" })
+
+    const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+    const { rows } = await client.execute({
+      sql: "select slug, originalName, fileName, locationLat, locationLon from media where id = ?",
+      args: [created.id],
+    })
+    client.close()
+    expect(rows).toMatchObject([
+      {
+        originalName: "Děti 1.jpg",
+        fileName: "Děti 1.jpg",
+        locationLat: 50.5,
+        locationLon: -14.25,
+      },
+    ])
+
+    const { slug } = z.object({ slug: z.string() }).parse(rows[0])
+    const original = await fetch(`/m/${slug}/original`)
+    expect(original.headers.get("content-disposition")).toBe(
+      `inline; filename="D_ti 1.jpg"; filename*=UTF-8''D%C4%9Bti%201.jpg`,
+    )
+    expect(Buffer.from(await original.arrayBuffer()).equals(photo)).toBe(true)
+  })
+
+  it("stores two uploads of the same photo at once as one", async () => {
+    const url = await uploadUrl("a1")
+    const photo = await takenPhoto(60, 60)
+    const responses = await Promise.all([
+      put(`${url}/a.jpg`, photo),
+      put(`${url}/a.jpg`, photo),
+    ])
+    const photos = await Promise.all(
+      responses.map(async (sent) => photoSchema.parse(await sent.json())),
+    )
+    expect(photos[0]?.id).toBe(photos[1]?.id)
+    expect(photos.map((sent) => sent.status).toSorted()).toEqual([
+      "already-exists",
+      "created",
+    ])
+  })
+
+  it("scales a photo over the limit down and keeps its metadata", async () => {
+    const url = await uploadUrl("a1")
+    const sent = await put(`${url}/big.jpg`, await takenPhoto(4100, 50))
+    expect(await sent.json()).toMatchObject({
+      original: { action: "re-encoded", height: 4032 },
+      dateTaken: "2024-07-01T10:30:00.000Z",
+    })
+  })
+
+  it("warns about a photo without a date", async () => {
+    const url = await uploadUrl("a1")
+    const plain = await sharp(await takenPhoto(30, 30))
+      .jpeg()
+      .toBuffer()
+    const sent = await put(`${url}/plain.jpg`, plain)
+    expect(await sent.json()).toMatchObject({
+      dateTaken: null,
+      hasLocation: false,
+      warnings: [expect.stringContaining("DateTimeOriginal")],
+    })
+  })
+
+  it.each<[string, Buffer, number, string]>([
+    ["a HEIC", Buffer.from("\0\0\0\x18ftypheic"), 415, "HEIC"],
+    ["a text", Buffer.from("not a photo"), 415, "not a JPEG"],
+    ["a damaged JPEG", Buffer.from([255, 216, 255, 224, 0]), 415, "damaged"],
+    ["a big file", Buffer.alloc(10 * 1024 * 1024 + 1), 413, "ifYouMustEncode"],
+  ])("refuses %s and says what it accepts", async (_, file, status, text) => {
+    const response = await put(`${await uploadUrl("a1")}/a.jpg`, file)
+    expect(response.status).toBe(status)
+    expect(await response.json()).toMatchObject({
+      message: expect.stringContaining(text),
+      data: { accepts: { mimeTypes: ["image/jpeg"] } },
+    })
+  })
+
+  it("makes an https upload URL behind the proxy", async () => {
+    const response = await mcp(
+      "tools/call",
+      { name: "create_upload_url", arguments: { albumId: "a1" } },
+      { authorization: `Bearer ${mcpToken}`, "x-forwarded-proto": "https" },
+    )
+    const { result } = toolResultSchema.parse(await response.json())
+    const { url } = uploadUrlSchema.parse(result.structuredContent)
+    expect(new URL(url).protocol).toBe("https:")
+  })
+
+  it("refuses an empty file and a changed upload URL", async () => {
+    const url = await uploadUrl("a1")
+    expect((await put(`${url}/a.jpg`, Buffer.alloc(0))).status).toBe(400)
+    const photo = await takenPhoto(20, 20)
+    expect((await put(`${url}x/a.jpg`, photo)).status).toBe(401)
+  })
+
+  it("refuses an upload URL after the user lost access", async () => {
+    const url = await uploadUrl("a1")
+    const membership = `project_membership where project_id = 'p1' and user_id = '${member}'`
+    const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+    await client.execute(`delete from ${membership}`)
+    try {
+      const response = await put(`${url}/a.jpg`, await takenPhoto(20, 20))
+      expect(response.status).toBe(403)
+    } finally {
+      await client.execute(
+        `insert into project_membership (project_id, user_id, role) values ('p1', '${member}', 'member')`,
+      )
+      client.close()
+    }
+  })
+
+  it("MCP serves the instructions and the upload skill", async () => {
+    const headers = { authorization: `Bearer ${mcpToken}` }
+    const started = await mcp(
+      "initialize",
+      {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "e2e", version: "1" },
+      },
+      headers,
+    )
+    expect(await started.text()).toContain("create_upload_url")
+
+    const uri = "skill://upload-album/SKILL.md"
+    const skill = await mcp("resources/read", { uri }, headers)
+    expect(await skill.text()).toContain("# Upload photos to an album")
   })
 
   it("MCP names the invalid value", async () => {
