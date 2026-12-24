@@ -26,7 +26,7 @@ import type { FileStatus, MediaUploadData } from "./types"
 import { formatError } from "~~/shared/utils/errors"
 import { parseExifData } from "./exif"
 import { getImageDimensions } from "./dimensions"
-import { isHeic, convertHeicToJpeg } from "./heic"
+import { isHeic, convertHeicToJpeg, withHeicType } from "./heic"
 import { compressJpeg } from "./compress"
 import type { NewMedia, NewAlbum } from "~~/shared/types/db"
 
@@ -114,7 +114,7 @@ async function onFilesSelected(files: File[]) {
     return
   }
 
-  const newFileStatuses = files.map((file) => {
+  const newFileStatuses = files.map(withHeicType).map((file) => {
     const kind = file.type.startsWith("image/") ? "image" : "video"
     let validationResult
     if (kind === "image") {
@@ -150,56 +150,51 @@ async function onFilesSelected(files: File[]) {
 // Processing
 //
 
+/** Turn the photo into a JPEG and read its metadata. */
+async function prepareImage(
+  fileStatus: FileStatus,
+): Promise<Partial<MediaUploadData>> {
+  const source = fileStatus.file
+  // Read before the conversion, which drops the metadata
+  const exifData = await parseExifData(source)
+  const jpegBlob = isHeic(source) ? await convertHeicToJpeg(source) : source
+  fileStatus.file = new File([jpegBlob], source.name, { type: "image/jpeg" })
+  const dimensions = await getImageDimensions(jpegBlob)
+
+  return {
+    fileName: `${source.name.split(".")[0]}.jpg`,
+    mimeType: "image/jpeg",
+    dateTaken: exifData.dateTaken,
+    file: await compressJpeg(jpegBlob),
+    height: dimensions?.height,
+    location: exifData.gps,
+    width: dimensions?.width,
+  }
+}
+
 async function processValidFile(fileStatus: FileStatus): Promise<void> {
   // update status
   fileStatus.status = "uploading"
 
-  let imageUploadData: Partial<MediaUploadData> = {}
-  if (fileStatus.kind === "image") {
-    // handle HEIC images
-    let jpegBlob: Blob
-    if (isHeic(fileStatus.file)) {
-      jpegBlob = await convertHeicToJpeg(fileStatus.file)
-    } else {
-      // expected to be a jpeg file
-      jpegBlob = fileStatus.file
-    }
-
-    fileStatus.file = new File([jpegBlob], fileStatus.file.name, {
-      type: "image/jpeg",
-    })
-
-    const dimensions = await getImageDimensions(jpegBlob)
-    const exifData = await parseExifData(fileStatus.file)
-    const unifiedFileName = `${fileStatus.file.name.split(".")[0]}.jpg`
-
-    imageUploadData = {
-      fileName: unifiedFileName,
-      mimeType: "image/jpeg",
-      dateTaken: exifData.dateTaken,
-      file: await compressJpeg(jpegBlob),
-      height: dimensions?.height,
-      location: exifData.gps,
-      width: dimensions?.width,
-    }
-  }
-
-  const mediaUploadData: MediaUploadData = {
-    originalName: fileStatus.file.name,
-    album: params,
-    albumId: params.id,
-    file: fileStatus.file,
-    fileName: fileStatus.file.name,
-    fileSize: fileStatus.file.size,
-    id: fileStatus.id,
-    kind: fileStatus.kind,
-    mimeType: fileStatus.file.type,
-    projectId: params.projectId,
-    ...imageUploadData,
-  }
-
-  // upload file first, then post metadata with variant info
   try {
+    const imageUploadData =
+      fileStatus.kind === "image" ? await prepareImage(fileStatus) : {}
+
+    const mediaUploadData: MediaUploadData = {
+      originalName: fileStatus.file.name,
+      album: params,
+      albumId: params.id,
+      file: fileStatus.file,
+      fileName: fileStatus.file.name,
+      fileSize: fileStatus.file.size,
+      id: fileStatus.id,
+      kind: fileStatus.kind,
+      mimeType: fileStatus.file.type,
+      projectId: params.projectId,
+      ...imageUploadData,
+    }
+
+    // upload file first, then post metadata with variant info
     await createAlbum(mediaUploadData)
     const uploadResponse = await uploadFile(mediaUploadData)
 
