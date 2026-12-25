@@ -14,7 +14,7 @@ RUN node_modules/.bin/nuxt build
 
 FROM node:26-trixie-slim
 WORKDIR /app
-ENV NODE_ENV=production
+ENV NODE_ENV=production SENTRY_ENVIRONMENT=production
 # Coolify's health check runs curl inside the container
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends curl \

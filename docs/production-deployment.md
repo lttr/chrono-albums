@@ -6,6 +6,7 @@ Coolify-managed Node.js server running in Docker on VPS. The image is built from
 
 - The final image has only `.output`, `scripts/migrate.ts` and `curl`, which Coolify's health check needs. Copy any other file needed at runtime in the `Dockerfile`.
 - `.dockerignore` keeps files the build doesn't need out of it, so changing them doesn't trigger a new Nuxt build.
+- The image sets `SENTRY_ENVIRONMENT`. The server reports to Sentry only when it is set, so local runs and tests stay out.
 - Dependencies are a separate layer, reinstalled only when `package.json`, the lockfile or `pnpm-workspace.yaml` changes.
 
 ## Storage Architecture

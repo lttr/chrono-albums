@@ -1,12 +1,7 @@
-import ffmpeg from "fluent-ffmpeg"
-import ffprobe from "@ffprobe-installer/ffprobe"
-import ffmpegPath from "ffmpeg-static"
 import sharp from "sharp"
 import { mkdir, unlink } from "fs/promises"
 import { existsSync } from "fs"
-
-ffmpeg.setFfmpegPath(ffmpegPath!)
-ffmpeg.setFfprobePath(ffprobe.path)
+import { extractFrame, probe } from "./ffmpeg"
 
 // Dedicated temp directory for video processing
 const VIDEO_TEMP_DIR = ".data/temp/videos"
@@ -63,38 +58,13 @@ export async function extractVideoPoster(
 export async function getVideoMetadata(
   videoPath: string,
 ): Promise<VideoMetadata> {
-  const metadata = await new Promise<ffmpeg.FfprobeData>((resolve, reject) => {
-    ffmpeg.ffprobe(videoPath, (err, data) => {
-      if (err) {
-        reject(err)
-      } else {
-        resolve(data)
-      }
-    })
-  })
-
+  const metadata = await probe(videoPath)
   const videoStream = metadata.streams.find((s) => s.codec_type === "video")
   return {
     width: videoStream?.width ?? 1920,
     height: videoStream?.height ?? 1080,
     duration: metadata.format.duration ?? 0,
   }
-}
-
-async function extractFrame(videoPath: string): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = []
-
-    ffmpeg(videoPath)
-      .frames(1)
-      .format("image2pipe")
-      .outputOptions("-vcodec", "mjpeg")
-      .on("error", reject)
-      .pipe()
-      .on("data", (chunk: Buffer) => chunks.push(chunk))
-      .on("end", () => resolve(Buffer.concat(chunks)))
-      .on("error", reject)
-  })
 }
 
 /**

@@ -1,15 +1,10 @@
-import ffmpeg from "fluent-ffmpeg"
-import ffprobe from "@ffprobe-installer/ffprobe"
-import ffmpegPath from "ffmpeg-static"
 import { createWriteStream, existsSync } from "fs"
 import { readdir, readFile, stat, unlink, mkdir } from "fs/promises"
 import { join } from "path"
 import { Readable } from "stream"
 import { pipeline } from "stream/promises"
 import { blob } from "hub:blob"
-
-ffmpeg.setFfmpegPath(ffmpegPath!)
-ffmpeg.setFfprobePath(ffprobe.path)
+import { transcodeToWeb } from "./ffmpeg"
 
 const VIDEO_TEMP_DIR = ".data/temp/videos"
 
@@ -66,28 +61,6 @@ export async function transcodeVideo(options: TranscodeOptions): Promise<void> {
     await cleanup(inputPath)
     await cleanup(outputPath)
   }
-}
-
-function transcodeToWeb(inputPath: string, outputPath: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    ffmpeg(inputPath)
-      .videoCodec("libx264")
-      .outputOptions("-crf", "23")
-      .outputOptions("-preset", "medium")
-      .outputOptions("-vf", "scale=-2:'min(1080,ih)'")
-      .audioCodec("aac")
-      .audioBitrate("128k")
-      .format("mp4")
-      .outputOptions("-movflags", "+faststart")
-      .on("progress", (progress) => {
-        console.log(
-          `[transcode] Progress: ${Math.round(progress.percent || 0)}%`,
-        )
-      })
-      .on("end", () => resolve())
-      .on("error", reject)
-      .save(outputPath)
-  })
 }
 
 async function cleanup(path: string) {
