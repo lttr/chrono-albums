@@ -86,10 +86,6 @@
 <script lang="ts" setup>
 import AdminCard from "~/components/AdminCard.vue"
 
-definePageMeta({
-  layout: "admin",
-})
-
 const route = useRoute("admin-projects-projectId")
 const projectId = computed(() => route.params.projectId)
 

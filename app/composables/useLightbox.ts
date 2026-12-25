@@ -13,6 +13,7 @@ interface LightboxMedia {
 }
 
 export function useLightbox(media: Ref<LightboxMedia[]>) {
+  const { polite } = useAnnouncer()
   const lightbox = ref<PhotoSwipeLightbox | null>(null)
   const videoElements = new WeakMap<object, HTMLVideoElement>()
   const triggerElement = ref<HTMLElement | null>(null)
@@ -92,6 +93,8 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
       if (!pswp) {
         return
       }
+
+      polite(`${pswp.currIndex + 1} z ${pswp.getNumItems()}`)
 
       // Pause all videos except current
       pswp.mainScroll.itemHolders.forEach(

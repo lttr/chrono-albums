@@ -29,10 +29,6 @@
 <script lang="ts" setup>
 import { useAuth } from "~~/layers/auth/app/composables/useAuth"
 
-definePageMeta({
-  layout: "admin",
-})
-
 useHead({
   title: "Přehled | Admin",
 })

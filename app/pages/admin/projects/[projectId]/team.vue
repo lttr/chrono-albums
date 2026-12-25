@@ -88,7 +88,6 @@ import type { ProjectMember } from "~~/server/api/projects/[projectId]/members/i
 import { useAuth } from "~~/layers/auth/app/composables/useAuth"
 
 definePageMeta({
-  layout: "admin",
   pageName: "Členové",
 })
 

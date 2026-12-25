@@ -39,7 +39,6 @@
 import * as z from "zod"
 
 definePageMeta({
-  layout: "admin",
   pageName: "Nový projekt",
 })
 

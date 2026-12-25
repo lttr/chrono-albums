@@ -42,7 +42,6 @@ import { AlbumSearchParamsSchema } from "~~/shared/types/albums"
 import { formatError } from "~~/shared/utils/errors"
 
 definePageMeta({
-  layout: "admin",
   pageName: "Nahrát média",
 })
 

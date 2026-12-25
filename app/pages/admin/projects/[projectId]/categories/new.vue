@@ -42,7 +42,6 @@
 import { CategoryFormSchema } from "~~/shared/types/categories"
 
 definePageMeta({
-  layout: "admin",
   pageName: "Nová kategorie",
 })
 

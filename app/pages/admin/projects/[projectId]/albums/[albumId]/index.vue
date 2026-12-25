@@ -87,10 +87,6 @@
 <script lang="ts" setup>
 import { formatDate } from "~/utils/date"
 
-definePageMeta({
-  layout: "admin",
-})
-
 const route = useRoute("admin-projects-projectId-albums-albumId")
 const projectId = computed(() => route.params.projectId)
 const albumId = computed(() => route.params.albumId)
@@ -99,6 +95,7 @@ const { data, refresh, status } = useFetch(() => `/api/albums/${albumId.value}`)
 
 // Sort order management
 const isSaving = ref(false)
+const { polite } = useAnnouncer()
 
 async function setSortOrder(sortOrder: "date" | "name") {
   if (data.value?.album.sortOrder === sortOrder) {
@@ -112,6 +109,9 @@ async function setSortOrder(sortOrder: "date" | "name") {
       body: { sortOrder },
     })
     await refresh()
+    polite(
+      sortOrder === "date" ? "Seřazeno podle data" : "Seřazeno podle názvu",
+    )
   } finally {
     isSaving.value = false
   }

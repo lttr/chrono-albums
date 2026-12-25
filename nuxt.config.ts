@@ -26,6 +26,9 @@ export default defineNuxtConfig({
   css: ["~/assets/css/main.css"],
   // `nuxt db migrate` fails when Nuxt picks the directory itself
   buildDir: ".nuxt",
+  routeRules: {
+    "/admin/**": { appLayout: "admin" },
+  },
   site: {
     url: "https://chrono-albums.lttr.cz",
     name: "Chrono Albums",

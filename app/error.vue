@@ -1,5 +1,6 @@
 <template>
-  <NuxtLayout>
+  <!-- The admin layout shows only pages, not this error -->
+  <NuxtLayout name="default">
     <div class="wrapper">
       <div class="p-flow p-center">
         <h1>{{ message }}</h1>

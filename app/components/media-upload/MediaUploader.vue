@@ -34,6 +34,7 @@ const { params } = defineProps<{
 }>()
 
 const maxFiles = MAX_FILES
+const { polite, assertive } = useAnnouncer()
 
 const fileStatuses = ref<FileStatus[]>([])
 
@@ -70,6 +71,7 @@ const setError = (message: string) => {
 
   // Set new error
   errorMessage.value = message
+  assertive(message)
   hasError.value = true
   // emit("error", message)
 
@@ -142,6 +144,9 @@ async function onFilesSelected(files: File[]) {
     (fileStatus) =>
       processValidFile(fileStatuses.value.find((s) => s.id === fileStatus.id)!),
     UPLOAD_CONCURRENCY,
+  )
+  polite(
+    `Nahráno ${uploadedFilesCount.value} z ${fileStatuses.value.length} souborů`,
   )
 }
 

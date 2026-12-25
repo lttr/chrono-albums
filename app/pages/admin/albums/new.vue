@@ -85,7 +85,6 @@
 import { months, years } from "~~/shared/types/albums"
 
 definePageMeta({
-  layout: "admin",
   pageName: "Nové album",
 })
 
