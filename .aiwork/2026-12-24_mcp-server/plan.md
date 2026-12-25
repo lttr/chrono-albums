@@ -196,12 +196,12 @@ Details:
 
 ### 4. Later, when needed
 
-- [ ] Video upload: stream the body to a temp file, then use the existing
+- [x] Video upload: stream the body to a temp file, then use the existing
       poster and transcode code. `pcr export` copies videos unchanged, so the
       100 MB limit applies to the camera file.
-- [ ] `view_photos`: return thumbnails with `imageResult`, for titles and picks
-- [ ] Move and delete media, with blob and job cleanup
-- [ ] `get_upload_page`: link to the web uploader, for clients without a shell
+- [x] `view_photos`: return thumbnails with `imageResult`, for titles and picks
+- [x] Move and delete media, with blob and job cleanup
+- [x] `get_upload_page`: link to the web uploader, for clients without a shell
 
 Phases 1-3 leave out project creation, member invites and deletes.
 

@@ -68,6 +68,8 @@ Public gallery pages, their `by-slug` routes and `/m/` stay open.
 
 - [ ] Done
 
+**Status 2026-12-25:** the build has since moved from Railpack to the `Dockerfile` (c3e787d), so step 2 no longer applies. The checks on the live site are still open.
+
 Needed in this order:
 
 1. Back up the host `data/` directory (database and uploads).
@@ -115,6 +117,8 @@ There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test p
 
 - [ ] Done
 
+**Status 2026-12-25:** code is on version 11, which loads the server config itself. Only the production image reports (`SENTRY_ENVIRONMENT` in the `Dockerfile`). `sendDefaultPii` no longer exists; its replacement `dataCollection` is unset, so the defaults of version 11 apply. Open: the decision below and the test errors from production.
+
 `@sentry/nuxt` is on 10.78. Server errors probably don't reach Sentry today, because the start command never loads the server config. Version 11 bundles it.
 
 **To decide:** whether to keep sending personal data (`sendDefaultPii: true`) and recording every request (`tracesSampleRate: 1.0`).
@@ -125,6 +129,8 @@ There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test p
 
 - [ ] Done
 
+**Status 2026-12-25:** code is on version 5, which needed no config change. It is deployed together with the rest after all. Open: the check in production.
+
 `@nuxtjs/plausible` is on 2.0. Version 5 uses a different tracking script. Deploy it separately from other changes, so a drop in the numbers has one possible cause.
 
 **Done when:** page views from production show up in Plausible, and the numbers after a few days are in line with those before.
@@ -132,6 +138,8 @@ There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test p
 ## 11. fluent-ffmpeg replaced
 
 - [ ] Done
+
+**Status 2026-12-25:** replaced by `server/utils/ffmpeg.ts`, with tests on a generated video. Open: the check in production.
 
 The package is deprecated. It is used in `server/utils/video-variants.ts` (metadata and poster frame) and `server/utils/video-transcoder.ts` (transcoding to MP4). No test covers either.
 
@@ -141,6 +149,8 @@ The package is deprecated. It is used in `server/utils/video-variants.ts` (metad
 
 - [ ] Done
 
+**Status 2026-12-25:** code is on 1.7. The `issuer` column was only in 1.7.0 to 1.7.2, so there is no migration. Open: the backup and the Google login in production.
+
 The project is held on 1.6. Version 1.7 needs a new `account.issuer` column, filled in for existing accounts. A mistake locks people out, and only a real Google login can prove it works. Back up the production database right before the deploy.
 
 **Done when:** in production, an existing user logs in with Google and keeps their account and projects, and a new user can sign up.
@@ -148,6 +158,8 @@ The project is held on 1.6. Version 1.7 needs a new `account.issuer` column, fil
 ## 13. Scheduled upkeep routine
 
 - [ ] Done
+
+**Status 2026-12-25:** postponed.
 
 The model is the weekly routine in `lttr/nuxt-template`, `.claude/routines/template-update.md`. It updates dependencies, looks for new best practices and opens at most one PR.
 
@@ -159,6 +171,8 @@ The model is the weekly routine in `lttr/nuxt-template`, `.claude/routines/templ
 
 - [ ] Done
 
+**Status 2026-12-25:** `@lttr/nuxt-config-eslint` supports ESLint 10 in its repository, and the Vue files here pass with it. It waits for a release.
+
 **Waits for:** a release of `@lttr/nuxt-config-eslint` that supports ESLint 10. The latest, 0.4.2, allows only version 9.
 
 **Done when:** that release is out, this project uses it with ESLint 10, and `vp run lint:vue` passes with no rules lost.
@@ -166,6 +180,8 @@ The model is the weekly routine in `lttr/nuxt-template`, `.claude/routines/templ
 ## 15. TypeScript 7
 
 - [ ] Done
+
+**Status 2026-12-25:** `typescript-eslint` 8.77 supports TypeScript only below 6.1. That is also what `lttr/nuxt-template` waits for.
 
 **Waits for:** `lttr/nuxt-template` moving to TypeScript 7. It stays on 6 for now, and so does this project.
 
