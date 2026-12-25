@@ -201,6 +201,8 @@ async function processValidFile(fileStatus: FileStatus): Promise<void> {
       mediaUploadData.thumbnailPath = uploadResponse.thumbnailPath
       mediaUploadData.fullPath = uploadResponse.fullPath
       mediaUploadData.originalPath = uploadResponse.originalPath
+      mediaUploadData.posterPath = uploadResponse.posterPath
+      mediaUploadData.duration = uploadResponse.duration
       mediaUploadData.fileSize =
         uploadResponse.fileSize ?? mediaUploadData.fileSize
       fileStatus.lqip = uploadResponse.lqip
@@ -264,6 +266,8 @@ async function postMetadata(data: MediaUploadData) {
       thumbnailPath: data.thumbnailPath,
       fullPath: data.fullPath,
       originalPath: data.originalPath,
+      posterPath: data.posterPath,
+      duration: data.duration,
     } satisfies NewMedia
 
     await $fetch("/api/media", {
@@ -283,6 +287,8 @@ interface UploadResponse {
   thumbnailPath?: string
   fullPath?: string
   originalPath?: string
+  posterPath?: string
+  duration?: number
   fileSize?: number
   width?: number
   height?: number

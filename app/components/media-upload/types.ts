@@ -34,4 +34,6 @@ export interface MediaUploadData {
   thumbnailPath?: string
   fullPath?: string
   originalPath?: string
+  posterPath?: string
+  duration?: number
 }
