@@ -117,7 +117,7 @@ There is one test today, `tests/app.nuxt.spec.ts`. The model is the three test p
 
 - [ ] Done
 
-**Status 2026-12-25:** code is on version 11, which loads the server config itself. Only the production image reports (`SENTRY_ENVIRONMENT` in the `Dockerfile`). `sendDefaultPii` no longer exists; its replacement `dataCollection` is unset, so the defaults of version 11 apply. Open: the decision below and the test errors from production.
+**Status 2026-12-25:** code is on version 11, which loads the server config itself. Only the production image reports (`SENTRY_ENVIRONMENT` in the `Dockerfile`). Decided: no user details, no contents of requests and responses, and timings for 10% of requests. Open: the test errors from production.
 
 `@sentry/nuxt` is on 10.78. Server errors probably don't reach Sentry today, because the start command never loads the server config. Version 11 bundles it.
 

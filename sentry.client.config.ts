@@ -12,8 +12,11 @@ Sentry.init({
     /Skipping view transition because skipTransition\(\) was called/,
   ],
 
-  // Performance monitoring - capture all transactions
-  tracesSampleRate: 1.0,
+  // Time one in ten requests; errors are always sent
+  tracesSampleRate: 0.1,
+
+  // No user details, and no contents of requests and responses
+  dataCollection: { userInfo: false, httpBodies: [] },
 
   // Debug mode disabled in production
   debug: false,
