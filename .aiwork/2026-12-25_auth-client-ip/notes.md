@@ -19,7 +19,7 @@ Production before the fix, with a limit of 3 requests in 10 seconds:
 
 - **App:** `advanced.ipAddress.trustedProxies` in `layers/auth/server/utils/auth.ts` lists Cloudflare's ranges, kept in `cloudflareIps.ts` next to it. better-auth reads the header from the right and skips them.
 - **Traefik:** `forwardedHeaders.trustedIPs` on the `https` entrypoint has the same ranges. Applied on 2026-12-25 with a proxy restart. It affects all apps on the VPS.
-- **Coolify:** the health check path is `/api/health` instead of `/`. Saved on 2026-12-25, used from the next deploy.
+- **Coolify:** the health check path is `/api/health` instead of `/`. Changed on 2026-12-25.
 
 ## Decisions
 
@@ -30,8 +30,4 @@ Production before the fix, with a limit of 3 requests in 10 seconds:
 
 - An e2e test covers the limit per visitor, changing Cloudflare addresses and forged entries.
 - The production image behind Traefik 3.7.16 with the same setting, run locally: one visitor was blocked after 3 requests despite forged headers, five visitors weren't blocked, and direct requests with forged headers were blocked after 3.
-
-## Left to do
-
-- Deploy the app. Until then, visitors through Cloudflare share one login limit: Traefik already sends two addresses, which the old app can't resolve.
-- After the deploy, repeat the check in `docs/production-deployment.md` and look for the warning in the log.
+- Production after the deploy of f12bcb1 on 2026-12-25: through Cloudflare, new connections with forged headers were blocked after 3 requests. A direct request from the same visitor was then blocked too, so both routes count the visitor's own address. The warning is gone from the log.
