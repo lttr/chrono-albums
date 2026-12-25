@@ -1,6 +1,6 @@
 ---
 name: upload-album
-description: Upload a folder of photos to a Chrono Albums album from the shell. Use when the user wants to make an album from local photos or add photos to an existing one.
+description: Upload a folder of photos and videos to a Chrono Albums album from the shell. Use when the user wants to make an album from local photos or add photos to an existing one.
 ---
 
 # Upload photos to an album
@@ -16,7 +16,9 @@ Read every limit from the result of `create_upload_url`. This recipe names the f
 
 ## 2. Sort the files
 
-Only take the files the user means. Leave out videos and name them in the report: this upload doesn't take them, the upload page on the web does.
+Only take the files the user means.
+
+Send a video in one of `accepts.videos.mimeTypes` as it is, up to `accepts.videos.maxBytes`; the server makes the version for the web. Leave out other videos and name them in the report. The rest of this step is about photos.
 
 `pcr info FILE --json` gives the format and size in pixels, and says in `rejected` whether the user marked the photo as rejected. Leave rejected photos out here, unless the user named that very photo: `pcr export` only skips them in folders, not among files.
 

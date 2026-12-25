@@ -1,5 +1,6 @@
 import { defineTask } from "nitropack/runtime"
 import { eq } from "drizzle-orm"
+import { blob } from "hub:blob"
 import { db, schema } from "hub:db"
 import { transcodeVideo } from "../../utils/video-transcoder"
 import {
@@ -42,13 +43,18 @@ export default defineTask({
       processed++
 
       // Update media record
-      await db
+      const updated = await db
         .update(schema.media)
         .set({
           processing: 0,
           webPath: job.targetPath,
         })
         .where(eq(schema.media.id, job.mediaId))
+        .returning({ id: schema.media.id })
+      if (updated.length === 0) {
+        // The video was deleted during the transcoding
+        await blob.del(job.targetPath)
+      }
 
       console.log(`[video:transcode] Completed job ${job.id}`)
     } catch (error) {

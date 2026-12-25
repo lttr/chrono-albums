@@ -1,6 +1,6 @@
 import { parse } from "node:path"
 import { createError } from "nuxt/server"
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 import sharp from "sharp"
 import type { z } from "zod"
 import { blob } from "hub:blob"
@@ -47,9 +47,9 @@ export async function ingestImage({ albumId, fileName, file }: PhotoUpload) {
 
   // Before any encoding, so a retry costs nothing
   const id = photoId(albumId, file)
-  const existing = await findPhoto(id)
+  const existing = await findMedia(id)
   if (existing) {
-    return describePhoto(existing, "already-exists")
+    return describePhoto(existing, "already-exists", albumId)
   }
 
   const damaged = (error: unknown) => {
@@ -90,11 +90,11 @@ export async function ingestImage({ albumId, fileName, file }: PhotoUpload) {
     locationAlt: location?.alt,
     ...(await storeVariants(id, generated)),
   })
-  const photo = await findPhoto(id)
+  const photo = await findMedia(id)
   if (!photo) {
     throw createError({ status: 500, message: "Failed to store the photo" })
   }
-  return describePhoto(photo, isNew ? "created" : "already-exists")
+  return describePhoto(photo, isNew ? "created" : "already-exists", albumId)
 }
 
 /** Store the files of a photo and return the values its record needs. */
@@ -141,10 +141,11 @@ export function photoError(status: number, message: string) {
   })
 }
 
-function findPhoto(id: string) {
+export function findMedia(id: string) {
   return db
     .select({
       id: schema.media.id,
+      albumId: schema.media.albumId,
       width: schema.media.width,
       height: schema.media.height,
       dateTaken: schema.media.dateTaken,
@@ -155,9 +156,14 @@ function findPhoto(id: string) {
     .get()
 }
 
-type Photo = NonNullable<Awaited<ReturnType<typeof findPhoto>>>
+export type StoredMedia = NonNullable<Awaited<ReturnType<typeof findMedia>>>
+type UploadStatus = "created" | "already-exists"
 
-function describePhoto(photo: Photo, status: "created" | "already-exists") {
+function describePhoto(
+  photo: StoredMedia,
+  status: UploadStatus,
+  albumId: string,
+) {
   const longerSide = Math.max(photo.width ?? 0, photo.height ?? 0)
   const warnings = []
   if (!photo.dateTaken) {
@@ -170,13 +176,53 @@ function describePhoto(photo: Photo, status: "created" | "already-exists") {
       `The longer side has only ${longerSide} px, less than the ${FULL_PHOTO.maxSide} px shown on the web. If the source photo is bigger, the conversion made it too small.`,
     )
   }
+  return describeMedia(photo, status, albumId, warnings)
+}
+
+/** The answer to an upload. */
+export function describeMedia(
+  media: StoredMedia,
+  status: UploadStatus,
+  albumId: string,
+  warnings: string[],
+) {
   return {
-    id: photo.id,
+    id: media.id,
     status,
-    width: photo.width,
-    height: photo.height,
-    dateTaken: photo.dateTaken,
-    hasLocation: photo.locationLat !== null,
-    warnings,
+    width: media.width,
+    height: media.height,
+    dateTaken: media.dateTaken,
+    hasLocation: media.locationLat !== null,
+    warnings:
+      media.albumId === albumId
+        ? warnings
+        : [
+            ...warnings,
+            `The file was added to this album before and then moved to album ${media.albumId}, where it still is.`,
+          ],
+  }
+}
+
+/** Delete media with their jobs and files. Doesn't check access. */
+export async function deleteMedia(ids: string[]) {
+  // The records go first: a file without a record is only wasted space
+  const [, deleted] = await db.batch([
+    db.delete(schema.job).where(inArray(schema.job.mediaId, ids)),
+    db.delete(schema.media).where(inArray(schema.media.id, ids)).returning(),
+  ])
+  const paths = deleted.flatMap((media) => [
+    media.originalPath,
+    media.fullPath,
+    media.thumbnailPath,
+    media.posterPath,
+    media.webPath,
+  ])
+  const results = await Promise.allSettled(
+    paths.filter((path) => path !== null).map((path) => blob.del(path)),
+  )
+  for (const result of results) {
+    if (result.status === "rejected") {
+      console.error("Failed to delete a media file:", result.reason)
+    }
   }
 }

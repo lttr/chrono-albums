@@ -7,10 +7,8 @@ import {
 } from "h3"
 import { eq } from "drizzle-orm"
 import { z } from "zod"
-import { blob } from "hub:blob"
 import { db, schema } from "hub:db"
 import { createWriteStream } from "fs"
-import { readFile } from "fs/promises"
 import { pipeline } from "stream/promises"
 import { Readable } from "stream"
 import { join } from "path"
@@ -26,11 +24,8 @@ import { heicToJpeg } from "../utils/heic"
 import { generateVariants } from "../utils/image-variants"
 import { storeVariants } from "../utils/media"
 import { isHeif } from "../utils/photoFile"
-import {
-  extractVideoPoster,
-  ensureTempDir,
-  cleanupTempFile,
-} from "../utils/video-variants"
+import { ensureTempDir, cleanupTempFile } from "../utils/video-variants"
+import { storeVideo } from "../utils/videoUpload"
 
 export interface UploadResponse {
   success: boolean
@@ -167,36 +162,8 @@ export default defineEventHandler(async (event): Promise<UploadResponse> => {
       )
 
       try {
-        // Extract poster from temp file
-        const { posterFull, posterThumb, posterLqip, width, height, duration } =
-          await extractVideoPoster(tempVideoPath)
-
-        const originalPath = `videos/${id}-original.${ext}`
-        const posterPath = `videos/${id}-poster.jpg`
-        const thumbnailPath = `videos/${id}-thumb.webp`
-
-        // Upload original video and poster variants to blob
-        const originalVideoBuffer = await readFile(tempVideoPath)
-        await Promise.all([
-          blob.put(originalPath, originalVideoBuffer, {
-            addRandomSuffix: false,
-          }),
-          blob.put(posterPath, posterFull, { addRandomSuffix: false }),
-          blob.put(thumbnailPath, posterThumb, { addRandomSuffix: false }),
-        ])
-
-        return {
-          success: true,
-          id,
-          lqip: posterLqip,
-          thumbnailPath,
-          posterPath,
-          originalPath,
-          width,
-          height,
-          duration,
-          processing: true,
-        }
+        const stored = await storeVideo(id, tempVideoPath, ext)
+        return { success: true, id, ...stored, processing: true }
       } finally {
         // Always clean up temp file
         await cleanupTempFile(tempVideoPath)

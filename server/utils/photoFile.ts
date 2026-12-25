@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, type Hash } from "node:crypto"
 import * as ExifReader from "exifreader"
 import type { GpsTags } from "~~/shared/types/media"
 
@@ -31,13 +31,28 @@ export function isHeif(file: Buffer) {
   return /^ftyp(hei|hev|mif1|msf1|avif)/.test(file.toString("latin1", 4, 12))
 }
 
+/** The type of an MP4 or QuickTime video, `undefined` for any other file. */
+export function videoType(file: Buffer) {
+  if (file.toString("latin1", 4, 8) !== "ftyp" || isHeif(file)) {
+    return undefined
+  }
+  return file.toString("latin1", 8, 12) === "qt  "
+    ? "video/quicktime"
+    : "video/mp4"
+}
+
 /** The same file in the same album always gets the same UUID. */
 export function photoId(albumId: string, file: Buffer) {
-  const hash = createHash("sha256")
-    .update(`${albumId}\0`)
-    .update(file)
-    .digest()
-    .subarray(0, 16)
+  return idFromHash(mediaHash(albumId).update(file))
+}
+
+/** Hash for `idFromHash`; add the content of the file to it. */
+export function mediaHash(albumId: string) {
+  return createHash("sha256").update(`${albumId}\0`)
+}
+
+export function idFromHash(content: Hash) {
+  const hash = content.digest().subarray(0, 16)
   // Version 8 and the RFC 9562 variant
   hash[6] = (hash[6]! & 0x0f) | 0x80
   hash[8] = (hash[8]! & 0x3f) | 0x80

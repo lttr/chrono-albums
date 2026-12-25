@@ -1,4 +1,7 @@
-import { MAX_IMAGE_SIZE_BYTES } from "~~/shared/types/media"
+import {
+  MAX_IMAGE_SIZE_BYTES,
+  MAX_VIDEO_SIZE_BYTES,
+} from "~~/shared/types/media"
 
 /** Limits of the stored original. A JPEG within them is stored unchanged. */
 export const ORIGINAL_PHOTO = {
@@ -21,7 +24,7 @@ export const THUMB_PHOTO = {
   quality: 75,
 } as const
 
-/** What a client should know before it prepares photos for upload. */
+/** What a client should know before it prepares files for upload. */
 export const UPLOAD_CONTRACT = {
   accepts: {
     mimeTypes: ["image/jpeg"],
@@ -29,8 +32,12 @@ export const UPLOAD_CONTRACT = {
     maxSide: ORIGINAL_PHOTO.maxSide,
     ifYouMustEncode: ORIGINAL_PHOTO,
     keepMetadata: ["DateTimeOriginal", "GPS", "Orientation", "ICC profile"],
+    videos: {
+      mimeTypes: ["video/mp4", "video/quicktime"],
+      maxBytes: MAX_VIDEO_SIZE_BYTES,
+    },
   },
   serverCreates: [FULL_PHOTO, THUMB_PHOTO],
   advice:
-    "Send one file per photo, in the best quality within the limits. Don't create the smaller sizes. Don't re-encode a JPEG that already fits. Every accepted file is stored unchanged.",
+    "Send one file per photo, in the best quality within the limits. Don't create the smaller sizes. Don't re-encode a JPEG that already fits. Every accepted file is stored unchanged. Send a video as it is; the server makes the version for the web.",
 }

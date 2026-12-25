@@ -1,9 +1,12 @@
+import { execFile } from "node:child_process"
 import { createHmac } from "node:crypto"
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { promisify } from "node:util"
 import { createClient } from "@libsql/client"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
+import ffmpegPath from "ffmpeg-static"
 import sharp from "sharp"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { z } from "zod"
@@ -554,6 +557,37 @@ describe("API access", async () => {
     ["update_album", { albumId: "a1" }, "[400] Nothing to update"],
     ["get_album", { albumId: "a2" }, "[403] Access denied"],
     ["create_upload_url", { albumId: "a2" }, "[403] Access denied"],
+    ["get_upload_page", { albumId: "a2" }, "[403] Access denied"],
+    [
+      "view_photos",
+      { albumId: "a2", mediaIds: [media2] },
+      "[403] Access denied",
+    ],
+    [
+      "view_photos",
+      { albumId: "a1", mediaIds: [media2] },
+      `[404] Media ${media2} is not in this album`,
+    ],
+    [
+      "delete_media",
+      { albumId: "a2", mediaIds: [media2] },
+      "[403] Access denied",
+    ],
+    [
+      "delete_media",
+      { albumId: "a1", mediaIds: [media1, media2] },
+      `[404] Media ${media2} is not in this album`,
+    ],
+    [
+      "move_media",
+      { albumId: "a1", targetAlbumId: "a2", mediaIds: [media1] },
+      "[403] Access denied",
+    ],
+    [
+      "move_media",
+      { albumId: "a2", targetAlbumId: "a1", mediaIds: [media2] },
+      "[403] Access denied",
+    ],
     ["get_album", { albumId: "none" }, "[404] Album not found"],
     ["list_albums", { projectId: "p2" }, "[403] Access denied"],
     ["list_categories", { projectId: "p2" }, "[403] Access denied"],
@@ -621,6 +655,102 @@ describe("API access", async () => {
       "already-exists",
       "created",
     ])
+  })
+
+  it("views, moves and deletes a photo", async () => {
+    const created = await callTool("create_album", mcpAlbum)
+    const target = albumResultSchema.parse(created.structuredContent).album.id
+    const url = await uploadUrl("a1")
+    const photo = await takenPhoto(70, 50)
+    const sent = await put(`${url}/move.jpg`, photo)
+    const { id } = photoSchema.parse(await sent.json())
+
+    const viewed = await mcp(
+      "tools/call",
+      { name: "view_photos", arguments: { albumId: "a1", mediaIds: [id] } },
+      { authorization: `Bearer ${mcpToken}` },
+    )
+    expect(await viewed.json()).toMatchObject({
+      result: {
+        content: [
+          { type: "text", text: `${id} move.jpg` },
+          { type: "image", mimeType: "image/webp", data: expect.any(String) },
+        ],
+      },
+    })
+
+    const moved = await callTool("move_media", {
+      albumId: "a1",
+      targetAlbumId: target,
+      mediaIds: [id],
+    })
+    expect(moved.structuredContent).toEqual({ moved: 1 })
+    const again = await put(`${url}/move.jpg`, photo)
+    expect(await again.json()).toMatchObject({
+      status: "already-exists",
+      warnings: expect.arrayContaining([expect.stringContaining(target)]),
+    })
+
+    expect(await storedFiles(id)).not.toEqual([])
+    const deleted = await callTool("delete_media", {
+      albumId: target,
+      mediaIds: [id],
+    })
+    expect(deleted.structuredContent).toEqual({
+      deleted: [{ id, originalName: "move.jpg" }],
+    })
+    expect(await storedFiles(id)).toEqual([])
+  })
+
+  it("links to the upload page", async () => {
+    const { structuredContent } = await callTool("get_upload_page", {
+      albumId: "a1",
+    })
+    const { url } = uploadUrlSchema.parse(structuredContent)
+    expect(new URL(url).pathname).toBe("/admin/projects/p1/albums/a1/upload")
+  })
+
+  it("adds a video once and transcodes it", async () => {
+    const path = join(dataDir, "source.mov")
+    await promisify(execFile)(ffmpegPath!, [
+      "-loglevel",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      "testsrc=size=160x120:rate=5:duration=1",
+      "-metadata",
+      "creation_time=2024-07-01T10:30:00Z",
+      path,
+    ])
+    const video = await readFile(path)
+    const url = await uploadUrl("a1")
+    const sent = await put(`${url}/clip.mov`, video)
+    expect(sent.status).toBe(201)
+    const created = photoSchema.parse(await sent.json())
+    expect(created).toMatchObject({
+      status: "created",
+      width: 160,
+      height: 120,
+      dateTaken: "2024-07-01T10:30:00.000Z",
+      warnings: [],
+    })
+
+    const again = await put(`${url}/clip.mov`, video)
+    expect(await again.json()).toEqual({ ...created, status: "already-exists" })
+
+    await expect
+      .poll(() => storedFiles(`${created.id}.mp4`), { timeout: 15_000 })
+      .not.toEqual([])
+  }, 20_000)
+
+  it("refuses a damaged video", async () => {
+    const file = Buffer.from("\0\0\0\x18ftypmp42 and no more")
+    const response = await put(`${await uploadUrl("a1")}/a.mp4`, file)
+    expect(response.status).toBe(415)
+    expect(await response.json()).toMatchObject({
+      message: expect.stringContaining("damaged"),
+    })
   })
 
   it("refuses a photo over the size limit in pixels", async () => {

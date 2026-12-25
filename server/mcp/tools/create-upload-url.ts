@@ -11,7 +11,7 @@ const VALID_FOR = 60 * 60 * 1000
 export default defineMcpTool({
   name: "create_upload_url",
   description:
-    'Get a URL for adding photos to an album from a shell, and the format they must have. One URL takes any number of photos for one hour. Send each file with: curl --fail-with-body -T IMG_1.jpg "<url>/" (with the slash, curl appends the file name). The URL is a secret. Videos are not supported.',
+    'Get a URL for adding photos and videos to an album from a shell, and the format they must have. One URL takes any number of files for one hour. Send each file with: curl --fail-with-body -T IMG_1.jpg "<url>/" (with the slash, curl appends the file name). The URL is a secret.',
   inputSchema: z.object({ albumId: z.string() }),
   annotations: { readOnlyHint: true, openWorldHint: false },
   handler: async ({ albumId }, event) => {
