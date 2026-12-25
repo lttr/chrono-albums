@@ -36,6 +36,10 @@ Copy `.env.example` to `.env` and fill in:
    - Redirect: `https://your-app.com/api/auth/callback/google`
    - For local development, the same two with `http://localhost:3000`
 
+## Login Rate Limit
+
+In production, better-auth allows each IP address 3 requests in 10 seconds to a login path. [Production Deployment](production-deployment.md#visitor-ip-address) describes how it gets the visitor's address behind Cloudflare and Traefik.
+
 ## Mock Auth Mode
 
 For local development without Google OAuth setup, set `NUXT_PUBLIC_MOCK_AUTH=true`. This bypasses real authentication and uses a predefined mock user.

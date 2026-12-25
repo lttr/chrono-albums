@@ -9,6 +9,37 @@ Coolify-managed Node.js server running in Docker on VPS. The image is built from
 - The image sets `SENTRY_ENVIRONMENT`. The server reports to Sentry only when it is set, so local runs and tests stay out.
 - Dependencies are a separate layer, reinstalled only when `package.json`, the lockfile or `pnpm-workspace.yaml` changes.
 
+## Visitor IP Address
+
+Requests go visitor → Cloudflare → Traefik → app. better-auth limits login attempts per IP address, so it needs the visitor's address and not Cloudflare's. Three settings work together:
+
+| Where                                       | Setting                                                                                      |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Coolify: Server → Proxy → Configuration     | `--entrypoints.https.forwardedHeaders.trustedIPs=<ranges>` in `command`, separated by commas |
+| `layers/auth/server/utils/cloudflareIps.ts` | The same ranges, used as `trustedProxies` in better-auth                                     |
+| Coolify: application → Healthcheck          | Path `/api/health`                                                                           |
+
+- **Traefik** passes `X-Forwarded-For` on only from Cloudflare and adds Cloudflare's address. For anyone else it replaces the header, so a forged one has no effect.
+- **better-auth** reads the header from the right, skips Cloudflare's addresses and takes the next one. Forged entries further left don't count.
+- **The health check** has no visitor address. On `/` it would load the session and make better-auth warn that it "could not determine a client IP". On `/api/health` it doesn't, so this warning in the log means a real problem.
+
+The ranges come from [cloudflare.com/ips](https://www.cloudflare.com/ips/). When they change, update both places. Traefik needs a restart, which briefly interrupts every app on the server.
+
+Don't read `CF-Connecting-IP` instead. The server also accepts requests that skip Cloudflare, and those can forge it.
+
+### Check
+
+The path doesn't exist, but has the login limit of 3 requests in 10 seconds:
+
+```bash
+for i in 1 2 3 4 5; do
+  curl -s -o /dev/null -w "%{http_code} " -X POST -H "X-Forwarded-For: 203.0.113.$i" \
+    https://chrono-albums.lttr.cz/api/auth/sign-in/none
+done
+```
+
+Expect `404 404 404 429 429`. While it is blocked, the same path must return 404 from another network, such as a phone on mobile data. A 429 there means that visitors share one limit.
+
 ## Storage Architecture
 
 ### Host (VPS)

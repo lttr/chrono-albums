@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { db } from "hub:db"
 import * as authSchema from "../db/schema"
+import { CLOUDFLARE_IPS } from "./cloudflareIps"
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -18,6 +19,11 @@ export const auth = betterAuth({
   secret: useRuntimeConfig().auth.secret,
   baseURL: useRuntimeConfig().public.authUrl,
   trustedOrigins: [useRuntimeConfig().public.authUrl].filter(Boolean),
+  advanced: {
+    // Production gets "visitor, Cloudflare" in X-Forwarded-For. Skip Cloudflare,
+    // so the login limit counts each visitor.
+    ipAddress: { trustedProxies: CLOUDFLARE_IPS },
+  },
 })
 
 export type Auth = typeof auth

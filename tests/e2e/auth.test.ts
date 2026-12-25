@@ -191,10 +191,20 @@ async function storedFiles(id: string) {
   return files.filter((file) => file.includes(id))
 }
 
+/** Any path under /sign-in has the login limit, 3 requests in 10 seconds. */
+async function loginAttempt(forwardedFor: string) {
+  const response = await send("/api/auth/sign-in/none", {
+    headers: { "x-forwarded-for": forwardedFor },
+  })
+  return response.status
+}
+
 describe("API access", async () => {
   await setup({
     nuxtConfig,
     env: {
+      // better-auth limits requests only in production
+      NODE_ENV: "production",
       NUXT_AUTH_SECRET: secret,
       // Set as in production; an http URL keeps the plain cookie name
       NUXT_PUBLIC_AUTH_URL: "http://localhost:3000",
@@ -262,6 +272,20 @@ describe("API access", async () => {
       expect(response.status).toBe(400)
     },
   )
+
+  it("limits login attempts per visitor behind Cloudflare", async () => {
+    // Neither another Cloudflare address nor a forged one gives a new limit
+    expect(await loginAttempt("203.0.113.1, 104.16.0.1")).toBe(404)
+    expect(await loginAttempt("203.0.113.1, 172.64.0.1")).toBe(404)
+    expect(await loginAttempt("198.51.100.1, 203.0.113.1, 104.16.0.2")).toBe(
+      404,
+    )
+    expect(await loginAttempt("198.51.100.2, 203.0.113.1, 104.16.0.3")).toBe(
+      429,
+    )
+
+    expect(await loginAttempt("203.0.113.2, 104.16.0.1")).toBe(404)
+  })
 
   it("creates a project with a session", async () => {
     const response = await sendJson("/api/projects", { name: "P" }, { cookie })
