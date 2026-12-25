@@ -169,9 +169,9 @@ The model is the weekly routine in `lttr/nuxt-template`, `.claude/routines/templ
 
 ## 14. ESLint 10
 
-- [ ] Done
+- [x] Done
 
-**Status 2026-12-25:** `@lttr/nuxt-config-eslint` supports ESLint 10 in its repository, and the Vue files here pass with it. It waits for a release.
+**Status 2026-12-25:** done with `@lttr/nuxt-config-eslint` 0.5.0. No rule was lost, three for scoped styles are new.
 
 **Waits for:** a release of `@lttr/nuxt-config-eslint` that supports ESLint 10. The latest, 0.4.2, allows only version 9.
 

@@ -47,7 +47,7 @@
   },
   "devDependencies": {
     "@iconify-json/uil": "^1.2.4",
-    "@lttr/nuxt-config-eslint": "^0.4.2",
+    "@lttr/nuxt-config-eslint": "^0.5.0",
     "@lttr/nuxt-puleo": "^0.0.8",
     "@nuxt/eslint": "^1.17.0",
     "@nuxt/fonts": "^1.2.2",
@@ -62,7 +62,7 @@
     "@vueuse/core": "^15.1.0",
     "drizzle-kit": "^0.31.11",
     "drizzle-seed": "^0.3.1",
-    "eslint": "^9.39.1",
+    "eslint": "^10.17.0",
     "eslint-plugin-import-x": "^4.20.4",
     "eslint-plugin-oxlint": "~1.98.0",
     "happy-dom": "^21.0.4",
