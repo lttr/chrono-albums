@@ -96,6 +96,11 @@ export default defineNuxtConfig({
     ignoredHostnames: ["localhost"],
     apiHost: "https://plausible.lttr.cz",
   },
+  $development: {
+    // Ad blockers block the module's files on the dev server, which stops the app.
+    // `enabled: false` would still load them.
+    plausible: false,
+  },
   sentry: {
     org: "lukas-trumm",
     project: "chrono-albums",
