@@ -6,9 +6,8 @@ export function groupByYear<T extends { dateTaken: string | null }>(
 ) {
   const groups: { label: string; start: number; media: T[] }[] = []
   for (const [index, item] of media.entries()) {
-    const label = item.dateTaken
-      ? String(pragueYear(item.dateTaken))
-      : "Bez data"
+    const year = item.dateTaken ? pragueYear(item.dateTaken) : undefined
+    const label = year ? String(year) : "Bez data"
     const last = groups.at(-1)
     if (last?.label === label) {
       last.media.push(item)

@@ -1,4 +1,5 @@
 import * as z from "zod"
+import { MAX_YEAR, MIN_YEAR } from "../utils/pragueTime.ts"
 
 const slug = z.string().min(1).max(100).optional()
 // A cleared field comes as an empty string
@@ -24,7 +25,7 @@ export const SearchQuerySchema = ScopeShape.extend({
   person: filter,
   /** Exact name */
   place: filter,
-  year: z.coerce.number().int().min(1800).max(2998).optional(),
+  year: z.coerce.number().int().min(MIN_YEAR).max(MAX_YEAR).optional(),
   offset: z.coerce.number().int().min(0).default(0),
 })
   .refine(hasOneScope, SCOPE_ERROR)

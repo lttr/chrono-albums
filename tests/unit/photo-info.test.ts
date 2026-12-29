@@ -63,11 +63,12 @@ it("groups sorted media by the year in Prague", () => {
     { dateTaken: "2011-05-01T10:00:00.000Z" },
     { dateTaken: "2011-12-31T23:30:00.000Z" },
     { dateTaken: "2012-05-01T10:00:00.000Z" },
+    { dateTaken: "0001-01-01T00:00:00.000Z" },
     { dateTaken: null },
   ]
   expect(groupByYear(media)).toEqual([
     { label: "2011", start: 0, media: [media[0]] },
     { label: "2012", start: 1, media: [media[1], media[2]] },
-    { label: "Bez data", start: 3, media: [media[3]] },
+    { label: "Bez data", start: 3, media: [media[3], media[4]] },
   ])
 })

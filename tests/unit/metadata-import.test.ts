@@ -155,4 +155,9 @@ describe("import format", () => {
     expect(pragueYear("2011-12-31T23:30:00.000Z")).toBe(2012)
     expect(pragueYear("2011-12-31T22:30:00.000Z")).toBe(2011)
   })
+
+  it("knows no year of a placeholder date", () => {
+    expect(pragueYear("0001-01-01T00:00:00.000Z")).toBeUndefined()
+    expect(pragueYear("0000-12-31T23:02:16.000Z")).toBeUndefined()
+  })
 })

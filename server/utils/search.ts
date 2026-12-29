@@ -118,7 +118,9 @@ export async function listFilters(scopeQuery: SearchScope) {
       inCzech,
     ),
     years: [
-      ...new Set(values.flatMap(({ date }) => (date ? pragueYear(date) : []))),
+      ...new Set(
+        values.flatMap(({ date }) => (date && pragueYear(date)) || []),
+      ),
     ].toSorted((a, b) => b - a),
   }
 }
