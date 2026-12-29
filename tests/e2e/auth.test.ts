@@ -315,6 +315,8 @@ describe("API access", async () => {
     ["GET", "/api/albums"],
     ["GET", "/api/albums/a1"],
     ["PATCH", "/api/albums/a1"],
+    ["PATCH", "/api/projects/p1"],
+    ["PATCH", "/api/categories/c1"],
     ["GET", "/api/projects/p1/members"],
   ])("%s %s returns 401 without a session", async (method, path) => {
     const response = await send(path, { method })
@@ -354,6 +356,9 @@ describe("API access", async () => {
   it.each<[string, string, unknown, number, number, number]>([
     ["GET", "/api/albums/a1", undefined, 200, 200, 403],
     ["PATCH", "/api/albums/a1", { sortOrder: "name" }, 200, 200, 403],
+    ["PATCH", "/api/projects/p1", { name: "P1" }, 200, 403, 403],
+    ["PATCH", "/api/categories/c1", { name: "C1" }, 200, 200, 403],
+    ["PATCH", "/api/categories/none", { name: "N" }, 404, 404, 404],
     ["GET", "/api/projects/p1/members", undefined, 200, 200, 403],
     ["POST", "/api/categories", { name: "N", projectId: "p1" }, 200, 200, 403],
     ["POST", "/api/albums", newAlbum({}), 200, 200, 403],
@@ -380,6 +385,27 @@ describe("API access", async () => {
       expect(statuses).toEqual([asOwner, asMember, asOutsider])
     },
   )
+
+  it.each([
+    ["project", "/api/projects"],
+    ["category", "/api/categories"],
+  ])("renames a %s and keeps its public address", async (_, path) => {
+    // The project ID is ignored for a project
+    const values = { name: "Old", projectId: "p1" }
+    const created = await as(owner, "POST", path, values)
+    const { id } = idSchema.parse(await created.json())
+    const list = await as(owner, "GET", path)
+    const before = z
+      .array(z.looseObject({ id: z.string() }))
+      .parse(await list.json())
+      .find((item) => item.id === id)
+
+    const blank = await as(owner, "PATCH", `${path}/${id}`, { name: " " })
+    expect(blank.status).toBe(400)
+
+    const renamed = await as(owner, "PATCH", `${path}/${id}`, { name: " New " })
+    expect(await renamed.json()).toEqual({ ...before, name: "New" })
+  })
 
   it("rejects an album with a category of another project", async () => {
     const response = await as(

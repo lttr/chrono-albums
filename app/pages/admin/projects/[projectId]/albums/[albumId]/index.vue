@@ -2,7 +2,14 @@
   <div class="p-stack">
     <header v-if="data?.album" class="album-header">
       <div class="p-cluster header-row">
-        <h1 class="p-heading-2">{{ data.album.title }}</h1>
+        <EditableTitle
+          :key="data.album.id"
+          :title="data.album.title"
+          label="Název alba"
+          :minlength="3"
+          :maxlength="70"
+          :save="rename"
+        />
         <div class="header-actions">
           <NuxtLink
             :to="`/admin/projects/${projectId}/albums/${albumId}/upload`"
@@ -85,6 +92,7 @@
 </template>
 
 <script lang="ts" setup>
+import EditableTitle from "~/components/EditableTitle.vue"
 import { formatDate } from "~/utils/date"
 
 const route = useRoute("admin-projects-projectId-albums-albumId")
@@ -92,6 +100,15 @@ const projectId = computed(() => route.params.projectId)
 const albumId = computed(() => route.params.albumId)
 
 const { data, refresh, status } = useFetch(() => `/api/albums/${albumId.value}`)
+
+async function rename(title: string) {
+  await $fetch(`/api/albums/${albumId.value}`, {
+    method: "PATCH",
+    body: { title },
+  })
+  // The breadcrumb shows the title too
+  await refreshNuxtData()
+}
 
 // Sort order management
 const isSaving = ref(false)

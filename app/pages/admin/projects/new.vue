@@ -36,7 +36,7 @@
 </template>
 
 <script lang="ts" setup>
-import * as z from "zod"
+import { ProjectFormSchema } from "~~/shared/types/projects"
 
 definePageMeta({
   pageName: "Nový projekt",
@@ -60,20 +60,11 @@ const errors = reactive({
 const isSubmitting = ref(false)
 const submitError = ref("")
 
-const ProjectFormSchema = z.object({
-  name: z
-    .string()
-    .check(
-      z.minLength(1, "Název projektu je povinný"),
-      z.maxLength(100, "Název projektu je příliš dlouhý"),
-    ),
-})
-
 async function onSubmit() {
   errors.name = ""
   submitError.value = ""
 
-  const result = z.safeParse(ProjectFormSchema, form)
+  const result = ProjectFormSchema.safeParse(form)
   if (!result.success) {
     for (const issue of result.error.issues) {
       if (issue.path[0] === "name") {

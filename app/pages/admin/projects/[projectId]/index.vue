@@ -1,7 +1,15 @@
 <template>
   <div v-if="project">
     <div class="p-cluster header-container">
-      <h1 class="p-heading-2">{{ project.name }}</h1>
+      <EditableTitle
+        :key="project.id"
+        :title="project.name"
+        label="Název projektu"
+        :minlength="1"
+        :maxlength="100"
+        :editable="canEditProject"
+        :save="rename"
+      />
       <div class="p-cluster header-actions">
         <NuxtLink :to="`/admin/projects/${projectId}/team`" class="header-link">
           <Icon name="uil:users-alt" />
@@ -85,6 +93,8 @@
 
 <script lang="ts" setup>
 import AdminCard from "~/components/AdminCard.vue"
+import EditableTitle from "~/components/EditableTitle.vue"
+import { useProjectAccess } from "~/composables/useProjectAccess"
 
 const route = useRoute("admin-projects-projectId")
 const projectId = computed(() => route.params.projectId)
@@ -92,6 +102,7 @@ const projectId = computed(() => route.params.projectId)
 const { data: projects } = await useFetch("/api/projects")
 const { data: categories } = await useFetch("/api/categories")
 const { data: albums } = await useFetch("/api/albums")
+const { canEditProject } = await useProjectAccess(projectId)
 
 const project = computed(() =>
   projects.value?.find((p) => p.id === projectId.value),
@@ -122,6 +133,15 @@ const albumsByCategory = computed(() => {
     return a.localeCompare(b, "cs")
   })
 })
+
+async function rename(name: string) {
+  await $fetch(`/api/projects/${projectId.value}`, {
+    method: "PATCH",
+    body: { name },
+  })
+  // The sidebar and breadcrumb show the name too
+  await refreshNuxtData()
+}
 
 // Set breadcrumb data and page title
 const routeMeta = route.meta as { projectName?: string }

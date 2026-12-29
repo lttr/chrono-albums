@@ -1,7 +1,14 @@
 <template>
   <div v-if="category">
     <div class="p-cluster header-container">
-      <h1 class="p-heading-2">{{ category.name }}</h1>
+      <EditableTitle
+        :key="category.id"
+        :title="category.name"
+        label="Název kategorie"
+        :minlength="1"
+        :maxlength="100"
+        :save="rename"
+      />
       <NuxtLink :to="`/c/${category.slug}`" class="public-link" target="_blank">
         <Icon name="uil:external-link-alt" />
         Veřejný odkaz
@@ -37,6 +44,7 @@
 
 <script lang="ts" setup>
 import AdminCard from "~/components/AdminCard.vue"
+import EditableTitle from "~/components/EditableTitle.vue"
 
 const route = useRoute("admin-projects-projectId-categories-categoryId")
 const projectId = computed(() => route.params.projectId)
@@ -52,6 +60,15 @@ const category = computed(() =>
 const categoryAlbums = computed(
   () => albums.value?.filter((a) => a.categoryId === categoryId.value) || [],
 )
+
+async function rename(name: string) {
+  await $fetch(`/api/categories/${categoryId.value}`, {
+    method: "PATCH",
+    body: { name },
+  })
+  // The breadcrumb shows the name too
+  await refreshNuxtData()
+}
 
 // Set breadcrumb data and page title
 const routeMeta = route.meta as { categoryName?: string; projectName?: string }

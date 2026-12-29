@@ -3,6 +3,7 @@ import { and, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { projectIdsOfUser } from "~~/server/utils/projectAccess"
 import { generateSlug } from "~~/server/utils/slug"
+import type { CategoryForm } from "~~/shared/types/categories"
 import type { NewCategory } from "~~/shared/types/db"
 
 /** Categories in the user's projects, or in one of them, newest first. */
@@ -50,6 +51,21 @@ export async function createCategory(values: NewCategory) {
       data: error instanceof Error ? { message: error.message } : undefined,
     })
   }
+}
+
+/** Change a category. Doesn't check access, see `checkCategoryMember`. */
+export function updateCategory(id: string, changes: CategoryForm) {
+  return db
+    .update(schema.category)
+    .set(changes)
+    .where(eq(schema.category.id, id))
+    .returning({
+      id: schema.category.id,
+      name: schema.category.name,
+      slug: schema.category.slug,
+      projectId: schema.category.projectId,
+    })
+    .get()
 }
 
 /** Respond with 400 unless the category belongs to the project. */

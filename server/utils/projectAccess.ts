@@ -35,6 +35,19 @@ export async function checkAlbumMember(userId: string, albumId: string) {
   await checkProjectMember(userId, album.projectId)
 }
 
+/** Like `checkProjectMember`, for the project the category belongs to. */
+export async function checkCategoryMember(userId: string, categoryId: string) {
+  const category = await db
+    .select({ projectId: schema.category.projectId })
+    .from(schema.category)
+    .where(eq(schema.category.id, categoryId))
+    .get()
+  if (!category) {
+    throw createError({ status: 404, message: "Category not found" })
+  }
+  await checkProjectMember(userId, category.projectId)
+}
+
 /**
  * Get the auth session of a project member (owner included), or respond with
  * 401 without a session and 403 for everyone else.
@@ -60,6 +73,17 @@ export async function requireAlbumMember(event: AuthEvent, albumId: string) {
   // Before the lookup, so visitors can't find out which albums exist
   const session = await requireAuthSession(event)
   await checkAlbumMember(session.user.id, albumId)
+  return session
+}
+
+/** Like `requireProjectMember`, for the project the category belongs to. */
+export async function requireCategoryMember(
+  event: AuthEvent,
+  categoryId: string,
+) {
+  // Before the lookup, so visitors can't find out which categories exist
+  const session = await requireAuthSession(event)
+  await checkCategoryMember(session.user.id, categoryId)
   return session
 }
 
