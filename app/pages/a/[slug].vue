@@ -41,7 +41,7 @@
     </header>
 
     <MediaGallery v-if="shownMedia.length" :media="shownMedia" />
-    <LoadMore v-if="isActive" :search />
+    <LoadMore v-if="hasResult" :search />
 
     <p v-if="data && !data.media.length" class="empty-state">
       Album has no photos yet.
@@ -120,12 +120,12 @@ const sortedMedia = computed(() => {
 })
 
 const search = await useMediaSearch({ album: route.params.slug })
-const { isOpen, isActive } = search
+const { isOpen, hasResult } = search
 await albumRequest
 
 // The results in the order of the page
 const shownMedia = computed(() => {
-  if (!isActive.value) {
+  if (!hasResult.value) {
     return sortedMedia.value
   }
   const found = new Set(search.media.value.map(({ id }) => id))

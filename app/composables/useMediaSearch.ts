@@ -76,6 +76,10 @@ export async function useMediaSearch(scope: SearchScope) {
   })
 
   const media = computed(() => [...(data.value?.media ?? []), ...extra.value])
+  // Until the first results come, pages keep their own content
+  const hasResult = computed(
+    () => isActive.value && Boolean(data.value ?? error.value),
+  )
   const total = computed(() => data.value?.total ?? 0)
 
   async function loadMore() {
@@ -95,6 +99,7 @@ export async function useMediaSearch(scope: SearchScope) {
     scope,
     filters,
     isActive,
+    hasResult,
     isOpen,
     media,
     total,

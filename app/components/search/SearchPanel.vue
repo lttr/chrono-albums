@@ -34,7 +34,8 @@
       </label>
     </form>
     <p v-if="search.isActive.value" class="summary" role="status">
-      <template v-if="search.error.value">Hledání se nepovedlo.</template>
+      <template v-if="!search.hasResult.value">Hledám…</template>
+      <template v-else-if="search.error.value">Hledání se nepovedlo.</template>
       <template v-else-if="search.total.value === 0">
         Nic nenalezeno.
       </template>

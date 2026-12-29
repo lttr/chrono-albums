@@ -6,7 +6,7 @@
       <SearchPanel v-if="isOpen" :search class="project-search" />
     </header>
 
-    <template v-if="isActive">
+    <template v-if="hasResult">
       <MediaGallery
         v-if="search.media.value.length"
         :media="search.media.value"
@@ -54,7 +54,7 @@
       Projekt neobsahuje žádná alba.
     </p>
 
-    <section v-if="data?.people.length && !isActive" class="people">
+    <section v-if="data?.people.length && !hasResult" class="people">
       <h2>Lidé</h2>
       <ul class="people-list">
         <li v-for="person of data.people" :key="person.slug">
@@ -90,7 +90,7 @@ const route = useRoute("p-slug")
 const { data, error } = useFetch(`/api/projects/by-slug/${route.params.slug}`)
 
 const search = await useMediaSearch({ project: route.params.slug })
-const { isOpen, isActive } = search
+const { isOpen, hasResult } = search
 </script>
 
 <style scoped>
