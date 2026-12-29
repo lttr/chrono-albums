@@ -3,6 +3,8 @@
  * `POST /api/metadata/[token]`. Reads only. Needs `exiftool`.
  *
  * node scripts/fotoin-metadata.ts --db <fotoin.db> --source <photos> --folder 2014 > 2014.json
+ *
+ * A folder too big for one request needs `--part 1`, `--part 2` and so on.
  */
 import { execFileSync } from "node:child_process"
 import { join } from "node:path"
@@ -10,6 +12,8 @@ import { DatabaseSync } from "node:sqlite"
 import { parseArgs } from "node:util"
 import { z } from "zod"
 import {
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_PHOTOS,
   MetadataImportSchema,
   type DatePrecision,
   type PhotoMetadata,
@@ -20,12 +24,13 @@ const { values: options } = parseArgs({
     db: { type: "string" },
     source: { type: "string" },
     folder: { type: "string" },
+    part: { type: "string" },
   },
 })
 const { db: dbPath, source, folder } = options
 if (!dbPath || !source || !folder) {
   console.error(
-    "Usage: node scripts/fotoin-metadata.ts --db <fotoin.db> --source <photos> --folder <folder>",
+    "Usage: node scripts/fotoin-metadata.ts --db <fotoin.db> --source <photos> --folder <folder> [--part <number>]",
   )
   process.exit(2)
 }
@@ -57,14 +62,15 @@ const inFolder = `select media_id from media_path
 const photos = z.array(PhotoRow).parse(
   db
     .prepare(
-      `select m.id, mp.path, m.taken_at, d.text_cs, p.city_cs, p.region_cs, p.country_cs
+      `select m.id, min(mp.path) as path, m.taken_at, d.text_cs, p.city_cs, p.region_cs, p.country_cs
       from media_path mp
       join media m on m.id = mp.media_id
       left join description d on d.media_id = m.id
       left join place p on p.media_id = m.id
       where m.kind = 'photo' and mp.missing_since is null
         and substr(mp.path, 1, length(:prefix)) = :prefix
-      order by mp.path`,
+      group by m.id
+      order by path`,
     )
     .all({ prefix }),
 )
@@ -119,7 +125,21 @@ const entries = photos.map((photo): PhotoMetadata => {
   }
 })
 
-const result = MetadataImportSchema.safeParse({ photos: entries })
+const parts = splitToParts(entries)
+if (parts.length > 1 && options.part === undefined) {
+  console.error(
+    `${prefix} has ${entries.length} photos, too many for one import. Run it with --part 1 to --part ${parts.length}.`,
+  )
+  process.exit(1)
+}
+const partNumber = Number(options.part ?? 1)
+const part = parts[partNumber - 1]
+if (!part) {
+  console.error(`No part ${options.part}, the last one is ${parts.length}`)
+  process.exit(2)
+}
+
+const result = MetadataImportSchema.safeParse({ photos: part })
 if (!result.success) {
   console.error(z.prettifyError(result.error))
   process.exit(1)
@@ -135,9 +155,48 @@ const counts: [string, (photo: PhotoMetadata) => unknown][] = [
   ["date known to the month", (photo) => photo.datePrecision === "month"],
   ["date known to the year", (photo) => photo.datePrecision === "year"],
 ]
-console.error(`${prefix} ${entries.length} photos`)
+const partLabel =
+  parts.length > 1 ? `, part ${partNumber} of ${parts.length}` : ""
+console.error(`${prefix} ${part.length} photos${partLabel}`)
 for (const [label, has] of counts) {
-  console.error(`  ${label}: ${entries.filter(has).length}`)
+  console.error(`  ${label}: ${part.filter(has).length}`)
+}
+
+/** Parts that the import accepts, by the number of photos and by size. */
+function splitToParts(all: PhotoMetadata[]) {
+  const split: PhotoMetadata[][] = []
+  let bytes = 0
+  for (const entry of all) {
+    // With the wrapper, so the sum is never below the size of the output
+    const size = Buffer.byteLength(
+      JSON.stringify({ photos: [entry] }, null, 2) + "\n",
+    )
+    const last = split.at(-1)
+    if (
+      last &&
+      last.length < MAX_IMPORT_PHOTOS &&
+      bytes + size <= MAX_IMPORT_BYTES
+    ) {
+      last.push(entry)
+      bytes += size
+    } else {
+      split.push([entry])
+      bytes = size
+    }
+  }
+  if (split.length === 1) {
+    return split
+  }
+  // The import finds repeated names only within one request. Without the name
+  // such a photo is matched only by its content, never to a wrong one.
+  const byName = Map.groupBy(all, ({ fileName }) => fileName)
+  return split.map((entriesOfPart) =>
+    entriesOfPart.map((entry) =>
+      byName.get(entry.fileName)!.length > 1
+        ? { ...entry, fileName: undefined }
+        : entry,
+    ),
+  )
 }
 
 /** Names of each photo in the order of the query, without repeated ones. */

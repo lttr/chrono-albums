@@ -1,5 +1,5 @@
-import { execFileSync, spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs"
+import { execFile, execFileSync, spawnSync } from "node:child_process"
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DatabaseSync } from "node:sqlite"
@@ -50,6 +50,7 @@ describe.skipIf(!hasExiftool)("fotoin conversion", () => {
         ('${hash("c")}', 'photo', '2015-07-01T12:00:00');
       insert into media_path values
         ('2014/a.jpg', '${hash("a")}', null), ('2014/b.jpg', '${hash("b")}', null),
+        ('2014/vyber/a.jpg', '${hash("a")}', null),
         ('2014/gone.jpg', '${hash("c")}', '2020'), ('20145/c.jpg', '${hash("c")}', null);
       insert into person values (1, 'Right'), (2, 'Left'), (3, 'Hidden');
       insert into face values
@@ -67,21 +68,25 @@ describe.skipIf(!hasExiftool)("fotoin conversion", () => {
 
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
-  function convert(folder: string) {
-    return spawnSync(
-      process.execPath,
-      [
-        "scripts/fotoin-metadata.ts",
-        `--db=${join(dir, "fotoin.db")}`,
-        `--source=${dir}`,
-        `--folder=${folder}`,
-      ],
-      { encoding: "utf8" },
+  function convert(folder: string, ...args: string[]) {
+    const command = [
+      "scripts/fotoin-metadata.ts",
+      `--db=${join(dir, "fotoin.db")}`,
+      `--source=${dir}`,
+      `--folder=${folder}`,
+      ...args,
+    ]
+    return new Promise<{ status: unknown; stdout: string; stderr: string }>(
+      (resolve) => {
+        execFile(process.execPath, command, (error, stdout, stderr) => {
+          resolve({ status: error?.code ?? 0, stdout, stderr })
+        })
+      },
     )
   }
 
-  it("converts one folder", () => {
-    const { stdout, stderr } = convert("2014")
+  it("converts one folder", async () => {
+    const { stdout, stderr } = await convert("2014")
     const { photos } = MetadataImportSchema.parse(JSON.parse(stdout))
     expect(photos).toEqual([
       {
@@ -103,8 +108,51 @@ describe.skipIf(!hasExiftool)("fotoin conversion", () => {
     expect(stderr).toContain("date known to the year: 1")
   })
 
-  it("fails for a folder without photos", () => {
-    const { status, stdout } = convert("1999")
+  it(
+    "splits a folder too big for one import",
+    { timeout: 30_000 },
+    async () => {
+      mkdirSync(join(dir, "2016", "z"), { recursive: true })
+      const db = new DatabaseSync(join(dir, "fotoin.db"))
+      const addMedia = db.prepare("insert into media values (?, 'photo', null)")
+      const addPath = db.prepare("insert into media_path values (?, ?, null)")
+      for (let index = 0; index < 501; index++) {
+        const id = index.toString(16).padStart(64, "0")
+        // The first and the last photo have the same name
+        const path =
+          index === 500
+            ? "2016/z/000.jpg"
+            : `2016/${String(index).padStart(3, "0")}.jpg`
+        copyFileSync(join(dir, "2014", "a.jpg"), join(dir, path))
+        addMedia.run(id)
+        addPath.run(path, id)
+      }
+      db.close()
+
+      const [whole, one, two, three] = await Promise.all([
+        convert("2016"),
+        convert("2016", "--part=1"),
+        convert("2016", "--part=2"),
+        convert("2016", "--part=3"),
+      ])
+      expect(whole.status).toBe(1)
+      expect(whole.stdout).toBe("")
+      expect(whole.stderr).toContain("--part 1 to --part 2")
+      expect(three.status).toBe(2)
+
+      const [first, second] = [one, two].map(
+        ({ stdout }) => MetadataImportSchema.parse(JSON.parse(stdout)).photos,
+      )
+      expect(first).toHaveLength(500)
+      expect(second).toHaveLength(1)
+      expect(first![0]!.fileName).toBeUndefined()
+      expect(first![1]!.fileName).toBe("001.jpg")
+      expect(second![0]!.fileName).toBeUndefined()
+    },
+  )
+
+  it("fails for a folder without photos", async () => {
+    const { status, stdout } = await convert("1999")
     expect(status).toBe(1)
     expect(stdout).toBe("")
   })
