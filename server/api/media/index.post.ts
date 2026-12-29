@@ -1,7 +1,7 @@
 import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { z } from "zod"
 import { mediaInsertSchema } from "~~/server/db/schema"
-import { createMedia } from "~~/server/utils/media"
+import { createMedia, readOriginal } from "~~/server/utils/media"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { requireAlbumMember } from "~~/server/utils/projectAccess"
 import { enqueueTranscode } from "~~/server/utils/video-jobs"
@@ -37,7 +37,11 @@ export default defineEventHandler(async (event) => {
   await requireAlbumMember(event, body.albumId)
 
   try {
-    if (!(await createMedia(body))) {
+    const original =
+      body.kind === "image" && body.originalPath
+        ? await readOriginal(body.originalPath)
+        : undefined
+    if (!(await createMedia({ ...body, ...original }))) {
       throw new Error("Media ID is taken")
     }
 

@@ -7,6 +7,7 @@ import {
   real,
 } from "drizzle-orm/sqlite-core"
 import { createInsertSchema, createUpdateSchema } from "drizzle-zod"
+import type { PhotoExif } from "../../../shared/types/media"
 
 // Media table schema
 export const media = sqliteTable(
@@ -39,15 +40,22 @@ export const media = sqliteTable(
     duration: real("duration"), // video duration in seconds
     posterPath: text("poster_path"), // full poster for video player
     webPath: text("web_path"), // transcoded video path
+    // Read from the stored original of a photo, null until then
+    contentHash: text("contentHash"), // SHA-256, lowercase hex
+    exif: text("exif", { mode: "json" }).$type<PhotoExif>(),
   },
   (table) => [
     index("idx_media_kind").on(table.kind),
     index("idx_media_albumId").on(table.albumId),
+    index("idx_media_albumId_contentHash").on(table.albumId, table.contentHash),
   ],
 )
 
 export const mediaInsertSchema = createInsertSchema(media).omit({
   slug: true,
   createdAt: true,
+  // The server reads them from the file
+  contentHash: true,
+  exif: true,
 })
 export const mediaUpdateSchema = createUpdateSchema(media)

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-lavish-annotate="off">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photo metadata: 14 questions</title>
+<style>
+:root{--bg:#f8f6f1;--s1:#f3f0e8;--s2:#ebe7dc;--s3:#d5cdb9;--t1:#2c2c2c;--t2:#655f5a;--brand:#b04f20;--on:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1816;--s1:#252220;--s2:#322e2a;--s3:#504840;--t1:#f0ebe5;--t2:#b3a99e;--brand:#e8956a;--on:#1a1816}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:17px/1.55 Alike,Charter,"Bitstream Charter",Cambria,serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px 130px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 12px}
+h2{font-size:1.4rem;margin:52px 0 4px;padding-top:18px;border-top:1px solid var(--s3)}
+h3{font-size:1.15rem;line-height:1.35;margin:0 0 10px}
+p{margin:0 0 10px}
+.sub{color:var(--t2)}
+.q{background:var(--s1);border-radius:8px;padding:20px;margin:18px 0;min-width:0;overflow-wrap:anywhere}
+.q.must{border:2px solid var(--brand)}
+.q .num{color:var(--brand);margin-right:6px}
+dl{margin:0 0 14px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px}
+dt{color:var(--t2)}dd{margin:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{padding:0;color:var(--t2);margin-bottom:6px}
+.opt{display:flex;gap:10px;padding:9px 12px;border:1px solid var(--s3);border-radius:6px;margin-bottom:6px;cursor:pointer;background:var(--bg)}
+.opt:has(:checked){border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.opt input{margin-top:6px;accent-color:var(--brand);flex:none}
+.rec{color:var(--brand);white-space:nowrap}
+textarea{width:100%;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--s3);border-radius:6px;padding:8px 10px;min-height:44px;resize:vertical}
+.note{display:block;color:var(--t2);margin-top:10px}
+.mock{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;background:var(--s2);border-radius:8px;padding:20px;margin:22px 0}
+.photo{background:var(--s3);border-radius:6px;min-height:220px;display:grid;place-items:center;position:relative;color:var(--t2)}
+.photo b{position:absolute;right:12px;top:12px;border:1px solid var(--t1);color:var(--t1);border-radius:50%;width:30px;height:30px;display:grid;place-items:center}
+.mock dl{grid-template-columns:80px minmax(0,1fr);margin:0;gap:4px 12px}
+a{color:var(--brand)}
+.bar{position:fixed;inset:auto 0 0;background:var(--s2);border-top:1px solid var(--s3);padding:12px 20px}
+.bar div{max-width:820px;margin:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+button{font:inherit;padding:8px 16px;border-radius:6px;border:1px solid var(--brand);background:var(--brand);color:var(--on);cursor:pointer}
+button.alt{background:transparent;color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+#status{flex:1 1 200px;color:var(--t2)}
+@media(max-width:600px){.mock,dl{grid-template-columns:minmax(0,1fr)}dl{gap:2px}dd{margin-bottom:8px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Photo metadata: 14 questions</h1>
+<p>Four questions need you, because only you know the answer or because they decide what other people can see. For the other ten I looked for the answer in the code and the data. Read those only if you want to object.</p>
+<p class="sub">My recommendation is preselected everywhere except question 1. Nothing is sent until you press the button at the bottom.</p>
+
+<div class="mock" aria-label="Sketch of the info panel">
+  <div class="photo">photo<b aria-hidden="true">i</b></div>
+  <div>
+    <p>Zipi a Tuč se usmívají na vrcholu hory u dřevěného kříže.</p>
+    <dl>
+      <dt>Lidé</dt><dd><u>Zipi</u>, <u>Tuč</u></dd>
+      <dt>Datum</dt><dd>asi 2012</dd>
+      <dt>Místo</dt><dd>Ramsau am Dachstein</dd>
+      <dt>Soubor</dt><dd>003_cr.jpg</dd>
+      <dt>Foto</dt><dd>fotoaparát, clona, čas, ISO</dd>
+    </dl>
+    <p class="sub" style="margin:12px 0 0">Sketch of the panel behind the info button, with made-up values. It follows the recommended answers.</p>
+  </div>
+</div>
+
+<form id="form"></form>
+</main>
+<div class="bar"><div>
+  <button type="submit" form="form" id="send">Send answers to Claude</button>
+  <button type="button" class="alt" id="copy">Copy answers</button>
+  <span id="status" role="status" aria-live="polite"></span>
+</div></div>
+
+<script>
+// o: options; the first is recommended unless norec is set
+const groups=[
+["Needs your decision","",[
+{n:1,must:1,norec:1,t:"Are the calendar photos already in production?",
+ w:"I can't see the production database from here. The answer decides whether we start clean or have to repair albums that people may already have links to.",
+ f:"In your local “2025” album, all 55 photos match the source by name and none by content. They also have no date or GPS. The source files all fit the upload limits (longest side 3922 px of 4032, biggest file 8.4 MB of 10 MB), so a fresh upload stores them unchanged and every photo can then be matched exactly.",
+ r:"Upload fresh, one album per year in one project. If some are there already, replace their photos and keep the album, so album links still work.",
+ o:["Not there: upload all years fresh","Some or all are there: replace their photos, keep the album links","They are there: keep them and match by file name"]},
+{n:13,must:1,t:"Who can see the exact GPS position?",
+ w:"You asked for GPS in the panel. A town is harmless, but exact coordinates can point to someone's home, and a forwarded link can't be taken back.",
+ f:"230 of the 819 photos have GPS. Several spots repeat across years (one has 9 photos from 4 different years), which is typical for homes. Today the original download already contains GPS for anyone with the link.",
+ r:"Show the town to everyone and coordinates only to signed-in project members. Remove GPS from the public original download, but keep it in the stored file.",
+ o:["Town for everyone, coordinates for signed-in members","Coordinates for everyone with the link","Coordinates for nobody, only the town"]},
+{n:14,must:1,t:"May one album link open the whole project?",
+ w:"It already does: an album page links up to its category and project. People and search make it matter more, because one link then leads to every photo of a person over 15 years.",
+ f:"The album API also returns the project's address, so hiding the links on the page alone would not be enough.",
+ r:"Keep it. The calendars have one audience, the family. Put photos for other people in a separate project.",
+ o:["Yes, keep it","No, an album link should open only that album","Make it a setting of each project"]},
+{n:11,must:1,t:"Are the nicknames fine as they are?",
+ w:"These names become titles of person pages and search terms. You know whether everybody recognises them and is happy to see them.",
+ f:"25 people, each with one name, such as Zipi, Tuč, Ivča and Jeník. The descriptions use the same names, so a different name on the person page would not match the text.",
+ r:"Use them exactly as they are. If you want to change one, rename the person in fotoin before the import. Fotoin then has to rewrite that person's descriptions, at about 75 seconds per photo.",
+ o:["Use them as they are","I will rename some in fotoin first","Leave some people out (write who)"]}
+]],
+["Import","My answers, based on the code and the data.",[
+{n:2,t:"How do we recognise which photo the metadata belongs to?",
+ w:"A wrong match would put someone else's name under a photo, which is worse than no information.",
+ f:"Fotoin identifies a photo by a hash of its content. The app stores accepted files unchanged, so the hashes agree for fresh uploads. File names are unique within each year.",
+ r:"Match by content, then by file name if exactly one photo in the album has it. List everything unmatched and never guess.",
+ o:["Content, then unique file name","Content only"]},
+{n:3,t:"What happens when you import the same album again?",
+ w:"You may improve the data in fotoin one day. The second import has to be safe and predictable.",
+ f:"Uploading a photo again changes nothing today: the app answers “already-exists”. So metadata needs its own path in any case.",
+ r:"The new import replaces the imported metadata of the photos it contains. Other photos stay as they are.",
+ o:["Replace the metadata of the photos in the import","Only fill in what is missing"]},
+{n:4,t:"Should metadata be editable in the app?",
+ w:"Editing in two places needs rules about which value wins, and that is a large part of the work.",
+ f:"Fotoin already has a review screen for people, places and tags. It has none for rewriting a description.",
+ r:"Not in the first version. Correct things in fotoin and import again.",
+ o:["No, not in the first version","Yes, the description only","Yes, everything"]},
+{n:5,t:"Should the endpoint know about fotoin?",
+ w:"If the app read fotoin's own format, every change in fotoin could break the import, and no other source could use it.",
+ f:"The app's MCP server already works this way for photos: the agent prepares the files locally, then sends them to a general upload URL.",
+ r:"The endpoint takes a simple general format: description, people, place, tags, date and its precision. A small local script converts fotoin's data. The MCP tool and the endpoint share the same code.",
+ o:["General format and a local script","Read the fotoin format directly"]}
+]],
+["Content","What gets imported and how it is shown.",[
+{n:6,t:"What about descriptions that name nobody?",
+ w:"Next to “Zipi a Tuč se usmívají”, a text like “Žena mluví do telefonu” feels unfinished.",
+ f:"2012–2018 is complete. 2019–2026 has 74 descriptions of 440 photos and none contains a name, although fotoin knows somebody in 69 of them.",
+ r:"Import them. The panel lists people separately, so the names are there anyway, and a later import can replace the text.",
+ o:["Import them","Skip them until they are rewritten with names"]},
+{n:7,t:"What do we do with the tags?",
+ w:"Tags help search, but unreviewed ones make the panel look messy.",
+ f:"497 tags are in use. 251 of them appear on a single photo and only 95 on five or more. The most common are generic, such as “žena” and “úsměv”.",
+ r:"Import them for text search only. Searching “batoh” works, but no tag list appears anywhere.",
+ o:["Search only","Also show them in the info panel","Don't import tags"]},
+{n:8,t:"How do we show dates that are only approximate?",
+ w:"Without special handling, the panel would show an exact day and time that nobody knows.",
+ f:"108 photos have an approximate date: 94 known to the year and 14 to the month. The year ones are all stored as 1 July, 12:00.",
+ r:"Import the precision with the date and show “asi 2014” or “asi září 2014”. The imported date wins over EXIF. Sort the calendar albums by name, so the invented dates don't mix up their order.",
+ o:["Show approximate dates as “asi …”","Hide approximate dates"]}
+]],
+["People and search","Who appears where, and what gets searched.",[
+{n:9,t:"Does a person belong to one project or to all of them?",
+ w:"With people shared by all projects, a person page could reveal photos from a project the visitor has no link to.",
+ f:"In the app, access and links are already organised by project.",
+ r:"One project. The price is that the same person in two projects has two separate pages.",
+ o:["One project","Shared by all projects"]},
+{n:10,t:"How do visitors get to a person page?",
+ w:"It needs a way in and an address that can't be guessed, like everything else.",
+ f:"Albums already use random addresses. 8 of the 25 people appear in all 15 calendars, so their pages will span the whole period.",
+ r:"From a name in the info panel, and from a “Lidé” list on the project page. The page needs no sign-in and groups photos by year.",
+ o:["Info panel and a list on the project page","Info panel only","Signed-in members only"]},
+{n:12,t:"What does search cover?",
+ w:"Searching one calendar of 55 photos is rarely useful. Finding something across 15 years is.",
+ f:"819 photos is little data, so the existing database can handle the search.",
+ r:"The whole project from the project page, and the current album from an album page. A button opens it. It covers text, people, place and year, and ignores diacritics.",
+ o:["Project page: everything. Album page: that album","Only the whole project","Only within an album"]}
+]]];
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const form=document.getElementById("form"),status=document.getElementById("status");
+form.innerHTML=groups.map(([g,s,qs])=>`<section><h2>${g}</h2>${s?`<p class="sub">${s}</p>`:""}${qs.map(q=>`
+<article class="q ${q.must?"must":""}" id="q${q.n}"><h3><span class="num">${q.n}.</span>${esc(q.t)}</h3>
+<dl><dt>Why I ask</dt><dd>${esc(q.w)}</dd><dt>What I found</dt><dd>${esc(q.f)}</dd><dt>I recommend</dt><dd>${esc(q.r)}</dd></dl>
+<fieldset><legend>Your answer</legend>${q.o.map((o,i)=>`<label class="opt"><input type="radio" name="q${q.n}" value="${esc(o)}" ${!i&&!q.norec?"checked":""} ${q.norec?"required":""}><span>${esc(o)} ${!i&&!q.norec?'<span class="rec">(recommended)</span>':""}</span></label>`).join("")}</fieldset>
+<label class="note">Note (optional)<textarea name="n${q.n}" rows="1"></textarea></label></article>`).join("")}</section>`).join("");
+const all=groups.flatMap(g=>g[2]).sort((a,b)=>a.n-b.n);
+function answers(){const d=new FormData(form);return all.map(q=>({id:q.n,question:q.t,answer:d.get("q"+q.n)||"(not answered)",note:(d.get("n"+q.n)||"").trim()}))}
+const text=()=>answers().map(a=>`${a.id}. ${a.question} ${a.answer}${a.note?` | Note: ${a.note}`:""}`).join("\n");
+form.addEventListener("submit",e=>{e.preventDefault();
+ if(!window.lavish?.queuePrompt){status.textContent="Not connected to Claude. Use Copy answers and paste them in the chat.";return}
+ window.lavish.queuePrompt("Answers to the 14 photo metadata questions. Record every one in intent.md:\n"+text(),{tag:"answers",text:"Answers to 14 questions",queueKey:"answers",element:form,data:{items:answers()}});
+ window.lavish.sendQueuedPrompts?.();status.textContent="Sent to Claude."});
+form.addEventListener("change",()=>{status.textContent=""});
+document.getElementById("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(text());status.textContent="Copied. Paste it in the chat."}catch{status.textContent="The browser blocked copying."}});
+</script>
+</body>
+</html>

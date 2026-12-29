@@ -146,6 +146,9 @@ async function main() {
 
   // Clear existing data first (in correct order due to foreign keys)
   await db.delete(schema.job)
+  await db.delete(schema.mediaPerson)
+  await db.delete(schema.mediaInfo)
+  await db.delete(schema.person)
   await db.delete(schema.media)
   await db.delete(schema.album)
   await db.delete(schema.category)

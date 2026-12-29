@@ -2,6 +2,7 @@ import { defineEventHandler } from "nuxt/server"
 import { requireAuthSession } from "~~/server/utils/mockAuth"
 import { asc, count, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { effectiveDate } from "~~/server/utils/effectiveDate"
 
 export default defineEventHandler(async (event) => {
   const session = await requireAuthSession(event)
@@ -51,12 +52,13 @@ export default defineEventHandler(async (event) => {
       albumId: schema.media.albumId,
       slug: schema.media.slug,
       lqip: schema.media.lqip,
-      dateTaken: schema.media.dateTaken,
+      dateTaken: effectiveDate,
       createdAt: schema.media.createdAt,
     })
     .from(schema.media)
+    .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
     .where(inArray(schema.media.albumId, albumIds))
-    .orderBy(asc(schema.media.dateTaken), asc(schema.media.createdAt))
+    .orderBy(asc(effectiveDate), asc(schema.media.createdAt))
 
   // Pick first media per album
   const coverMap = new Map<string, { slug: string; lqip: string | null }>()

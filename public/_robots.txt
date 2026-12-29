@@ -3,3 +3,4 @@ Disallow: /p/
 Disallow: /c/
 Disallow: /a/
 Disallow: /m/
+Disallow: /o/

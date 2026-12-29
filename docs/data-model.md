@@ -58,6 +58,37 @@
                         └─────────────┘
 ```
 
+## Photo metadata
+
+```
+┌─────────────┐          ┌─────────────┐          ┌─────────────┐
+│    Media    │          │ MediaPerson │          │   Person    │
+│─────────────│          │─────────────│          │─────────────│
+│ id          │◄─────────│ mediaId     │          │ id          │
+│ contentHash │          │ personId ───┼─────────►│ name        │
+│ exif (JSON) │          │ position    │          │ slug        │
+└──────┬──────┘          └─────────────┘          │ projectId ──┼──► Project (1:N)
+       │ 1:0..1                                   └─────────────┘
+       ▼
+┌───────────────┐
+│   MediaInfo   │
+│───────────────│
+│ mediaId       │
+│ description   │
+│ place, region,│
+│ country       │
+│ dateTaken     │
+│ datePrecision │  ← exact | month | year
+│ tags          │
+│ searchText    │  ← lower case, no diacritics
+└───────────────┘
+```
+
+- **Media** has what the server reads from the file: `contentHash` (SHA-256 of the original) and `exif` (camera and exposure).
+- **MediaInfo** has only imported data. An import replaces all of it for the photos it names.
+- **Effective date**: the imported date, or the date from the file without one. Lists, person pages and search use it (`server/utils/effectiveDate.ts`).
+- **Person** belongs to one project and its name is unique there. A photo moved to another project is linked to the people of that project. People without photos stay in the table, but have no public page.
+
 ## Auth & Access
 
 ```

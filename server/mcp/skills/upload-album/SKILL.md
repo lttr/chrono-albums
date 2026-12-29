@@ -32,6 +32,8 @@ Send a video in one of `accepts.videos.mimeTypes` as it is, up to `accepts.video
 
 `pcr` copies a camera JPEG unless encoding makes it much smaller. When you are not sure where a JPEG comes from, send it as it is: each encoding loses quality.
 
+When metadata will follow (the `import-metadata` skill), send every file that fits as it is, camera JPEGs too. The import finds photos by their content, and an exported file matches only by its name.
+
 ## 3. Export the rest, once
 
 Use the values of `accepts.ifYouMustEncode`, and a temp folder that is empty or doesn't exist:

@@ -1,6 +1,8 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { asc, eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { effectiveDate } from "~~/server/utils/effectiveDate"
+import { listedMedia, withUrls } from "~~/server/utils/mediaList"
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, "slug")
@@ -43,43 +45,17 @@ export default defineEventHandler(async (event) => {
   const orderBy =
     album.sortOrder === "name"
       ? asc(schema.media.originalName)
-      : asc(schema.media.dateTaken)
+      : asc(effectiveDate)
 
   const mediaItems = await db
-    .select({
-      id: schema.media.id,
-      slug: schema.media.slug,
-      fileName: schema.media.fileName,
-      originalName: schema.media.originalName,
-      mimeType: schema.media.mimeType,
-      kind: schema.media.kind,
-      width: schema.media.width,
-      height: schema.media.height,
-      dateTaken: schema.media.dateTaken,
-      lqip: schema.media.lqip,
-      // Video-specific fields
-      processing: schema.media.processing,
-      duration: schema.media.duration,
-    })
+    .select(listedMedia)
     .from(schema.media)
+    .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
     .where(eq(schema.media.albumId, album.id))
     .orderBy(orderBy)
 
-  // Transform to slug-based URLs (no internal paths exposed)
-  const mediaWithUrls = mediaItems.map(({ processing, ...item }) =>
-    Object.assign(item, {
-      thumbnailUrl: `/m/${item.slug}/thumb`,
-      fullUrl: `/m/${item.slug}`,
-      originalUrl: `/m/${item.slug}/original`,
-      // Video-specific URLs
-      posterUrl: item.kind === "video" ? `/m/${item.slug}/poster` : undefined,
-      // Convert processing state to boolean for frontend
-      processing: item.kind === "video" ? processing === 1 : undefined,
-    }),
-  )
-
   return {
     album,
-    media: mediaWithUrls,
+    media: mediaItems.map(withUrls),
   }
 })

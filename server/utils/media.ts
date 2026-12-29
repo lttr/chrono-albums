@@ -11,6 +11,7 @@ import {
   type GenerateVariantsResult,
 } from "~~/server/utils/image-variants"
 import {
+  describeOriginal,
   isHeif,
   isJpeg,
   photoId,
@@ -23,7 +24,8 @@ import {
   UPLOAD_CONTRACT,
 } from "~~/shared/constants/photoFormat"
 
-type NewMediaRecord = z.infer<typeof mediaInsertSchema>
+type NewMediaRecord = z.infer<typeof mediaInsertSchema> &
+  Partial<ReturnType<typeof describeOriginal>>
 
 interface PhotoUpload {
   albumId: string
@@ -88,6 +90,7 @@ export async function ingestImage({ albumId, fileName, file }: PhotoUpload) {
     locationLat: location?.lat,
     locationLon: location?.lon,
     locationAlt: location?.alt,
+    ...describeOriginal(generated.variants.original),
     ...(await storeVariants(id, generated)),
   })
   const photo = await findMedia(id)
@@ -130,6 +133,20 @@ export async function createMedia(values: NewMediaRecord) {
     .onConflictDoNothing({ target: schema.media.id })
     .returning({ id: schema.media.id })
   return created.length > 0
+}
+
+/** Read a stored original for its record; `undefined` when that fails. */
+export async function readOriginal(path: string) {
+  try {
+    const file = await blob.get(path)
+    if (!file) {
+      throw new Error("The file is missing")
+    }
+    return describeOriginal(Buffer.from(await file.arrayBuffer()))
+  } catch (error) {
+    console.error(`Failed to read the original ${path}:`, error)
+    return undefined
+  }
 }
 
 /** Error that tells the client which photos are accepted. */
@@ -206,8 +223,12 @@ export function describeMedia(
 /** Delete media with their jobs and files. Doesn't check access. */
 export async function deleteMedia(ids: string[]) {
   // The records go first: a file without a record is only wasted space
-  const [, deleted] = await db.batch([
+  const [, , , deleted] = await db.batch([
     db.delete(schema.job).where(inArray(schema.job.mediaId, ids)),
+    db.delete(schema.mediaInfo).where(inArray(schema.mediaInfo.mediaId, ids)),
+    db
+      .delete(schema.mediaPerson)
+      .where(inArray(schema.mediaPerson.mediaId, ids)),
     db.delete(schema.media).where(inArray(schema.media.id, ids)).returning(),
   ])
   const paths = deleted.flatMap((media) => [

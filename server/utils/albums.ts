@@ -2,6 +2,7 @@ import { createError } from "nuxt/server"
 import { and, asc, count, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { checkCategoryInProject } from "~~/server/utils/categories"
+import { effectiveDate } from "~~/server/utils/effectiveDate"
 import { projectIdsOfUser } from "~~/server/utils/projectAccess"
 import { generateSlug } from "~~/server/utils/slug"
 import type { AlbumUpdate } from "~~/shared/types/albums"
@@ -82,7 +83,7 @@ export async function getAlbumWithMedia(id: string) {
   const orderBy =
     album.sortOrder === "name"
       ? asc(schema.media.originalName)
-      : asc(schema.media.dateTaken)
+      : asc(effectiveDate)
 
   const mediaItems = await db
     .select({
@@ -94,16 +95,19 @@ export async function getAlbumWithMedia(id: string) {
       kind: schema.media.kind,
       width: schema.media.width,
       height: schema.media.height,
-      dateTaken: schema.media.dateTaken,
+      dateTaken: effectiveDate,
+      importedFor: schema.mediaInfo.mediaId,
       lqip: schema.media.lqip,
     })
     .from(schema.media)
+    .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
     .where(eq(schema.media.albumId, id))
     .orderBy(orderBy)
 
   // Transform to slug-based URLs
-  const mediaWithUrls = mediaItems.map((item) =>
+  const mediaWithUrls = mediaItems.map(({ importedFor, ...item }) =>
     Object.assign(item, {
+      hasMetadata: importedFor !== null,
       thumbnailUrl: `/m/${item.slug}/thumb`,
       fullUrl: `/m/${item.slug}`,
       originalUrl: `/m/${item.slug}/original`,

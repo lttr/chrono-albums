@@ -14,7 +14,7 @@ Suggested order: sections 1 to 7 as one PR with tests, then 9, then the rest.
 
 ### 1. Original photos expose GPS
 
-- [ ] Done
+**Declined** by decision 13 in [the photo metadata intent](../2026-12-29_photo-metadata/intent.md): the coordinates are public.
 
 `/m/<slug>/original` is public and serves the stored file with its EXIF location. The full size has no EXIF. This matters most for albums that show children.
 

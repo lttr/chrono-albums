@@ -4,12 +4,11 @@ import {
   getRequestHeader,
   getRouterParam,
   setResponseStatus,
-  useRuntimeConfig,
 } from "nuxt/server"
 import { ingestImage, photoError } from "~~/server/utils/media"
 import { videoType } from "~~/server/utils/photoFile"
-import { checkAlbumMember } from "~~/server/utils/projectAccess"
-import { readUploadToken } from "~~/server/utils/uploadToken"
+import { limited, readAll } from "~~/server/utils/requestBody"
+import { checkUploadToken } from "~~/server/utils/uploadAccess"
 import { ingestVideo } from "~~/server/utils/videoUpload"
 import { UPLOAD_CONTRACT } from "~~/shared/constants/photoFormat"
 
@@ -19,29 +18,13 @@ const HEAD_BYTES = 12
 
 /** Add one photo or video to the album of the token, which `create_upload_url` made. */
 export default defineEventHandler(async (event) => {
-  const claims = readUploadToken(
-    getRouterParam(event, "token") ?? "",
-    useRuntimeConfig().auth.secret,
-  )
-  if (!claims) {
-    throw createError({ status: 401, message: "Invalid upload URL" })
-  }
-  if (claims.expiresAt <= Date.now()) {
-    throw createError({
-      status: 401,
-      message:
-        "The upload URL has expired. Get a new one with create_upload_url.",
-    })
-  }
-  // The user may have lost access since the URL was made
-  await checkAlbumMember(claims.userId, claims.albumId)
+  const { albumId } = await checkUploadToken(getRouterParam(event, "token"))
 
   const fileName = getRouterParam(event, "name", { decode: true })
   if (!fileName) {
     throw createError({ status: 400, message: "No file name in the URL" })
   }
 
-  const { albumId } = claims
   const { head, body } = await readHead(event.req.body)
   if (head.length === 0) {
     throw createError({ status: 400, message: "The request has no file" })
@@ -52,7 +35,7 @@ export default defineEventHandler(async (event) => {
   if (Number(getRequestHeader(event, "content-length")) > limit) {
     throw tooLarge(limit)
   }
-  const content = limited(body, limit)
+  const content = limited(body, limit, tooLarge)
   const media = mimeType
     ? await ingestVideo({ albumId, fileName, mimeType, content })
     : await ingestImage({ albumId, fileName, file: await readAll(content) })
@@ -84,26 +67,6 @@ async function readHead(stream: ReadableStream<Uint8Array> | null) {
     }
   }
   return { head, body: body() }
-}
-
-/** Stop at the limit: the length of the body can be undeclared. */
-async function* limited(body: AsyncIterable<Uint8Array>, limit: number) {
-  let size = 0
-  for await (const chunk of body) {
-    size += chunk.length
-    if (size > limit) {
-      throw tooLarge(limit)
-    }
-    yield chunk
-  }
-}
-
-async function readAll(content: AsyncIterable<Uint8Array>) {
-  const chunks: Uint8Array[] = []
-  for await (const chunk of content) {
-    chunks.push(chunk)
-  }
-  return Buffer.concat(chunks)
 }
 
 function tooLarge(limit: number) {

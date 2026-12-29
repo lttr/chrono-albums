@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process"
-import { createHmac } from "node:crypto"
+import { createHash, createHmac } from "node:crypto"
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
@@ -130,6 +130,77 @@ function takenPhoto(width: number, height: number) {
     })
     .jpeg()
     .toBuffer()
+}
+
+/** Token of an upload URL, as the server makes it. */
+function uploadToken(userId: string, albumId: string, expiresAt: number) {
+  const payload = Buffer.from(
+    JSON.stringify({ albumId, userId, expiresAt }),
+  ).toString("base64url")
+  const signature = createHmac("sha256", secret)
+    .update(`photo-upload:${payload}`)
+    .digest("base64url")
+  return `${payload}.${signature}`
+}
+
+function sha256(file: Buffer) {
+  return createHash("sha256").update(file).digest("hex")
+}
+
+async function query(sql: string, args: string[] = []) {
+  const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+  const { rows } = await client.execute({ sql, args })
+  client.close()
+  return rows.map((row) => Object.fromEntries(Object.entries(row)))
+}
+
+/** New album with photos of the given widths, named `<width>.jpg`. */
+async function albumWithPhotos(widths: number[], projectId = "p1") {
+  const result = await callTool("create_album", {
+    title: "Metadata",
+    month: 5,
+    year: 2024,
+    projectId,
+  })
+  const albumId = albumResultSchema.parse(result.structuredContent).album.id
+  const url = await uploadUrl(albumId)
+  const photos = await Promise.all(
+    widths.map(async (width) => {
+      const file = await takenPhoto(width, 40)
+      const sent = await put(`${url}/${width}.jpg`, file)
+      const { id } = photoSchema.parse(await sent.json())
+      return { id, sha256: sha256(file) }
+    }),
+  )
+  return { albumId, photos, metadataUrl: url.replace("uploads", "metadata") }
+}
+
+const infoOf = (albumId: string) =>
+  query(
+    `select m.originalName, i.description, i.place, i.dateTaken, i.datePrecision, i.tags, i.searchText,
+      (select group_concat(p.name, ',' order by mp.position) from media_person mp
+        join person p on p.id = mp.personId where mp.mediaId = m.id) as people
+    from media m join media_info i on i.mediaId = m.id where m.albumId = ? order by m.originalName`,
+    [albumId],
+  )
+
+async function slugOf(table: "project" | "album", id: string) {
+  const rows = await query(`select slug from ${table} where id = ?`, [id])
+  return z.object({ slug: z.string() }).parse(rows[0]).slug
+}
+
+/** File names that the public search finds. */
+async function find(filters: Record<string, string>) {
+  const response = await fetch(`/api/search?${new URLSearchParams(filters)}`)
+  expect(response.status).toBe(200)
+  const { total, media } = z
+    .object({
+      total: z.number(),
+      media: z.array(z.object({ originalName: z.string() })),
+    })
+    .parse(await response.json())
+  expect(total).toBe(media.length)
+  return media.map(({ originalName }) => originalName)
 }
 
 async function idsSeenBy(user: string, path: string) {
@@ -652,6 +723,11 @@ describe("API access", async () => {
     ],
     ["update_album", { albumId: "a1" }, "[400] Nothing to update"],
     ["get_album", { albumId: "a2" }, "[403] Access denied"],
+    [
+      "import_metadata",
+      { albumId: "a2", photos: [{ fileName: "v.mp4" }] },
+      "[403] Access denied",
+    ],
     ["create_upload_url", { albumId: "a2" }, "[403] Access denied"],
     ["get_upload_page", { albumId: "a2" }, "[403] Access denied"],
     [
@@ -936,6 +1012,265 @@ describe("API access", async () => {
       )
       client.close()
     }
+  })
+
+  it("keeps the hash and camera data that the server reads itself", async () => {
+    const id = crypto.randomUUID()
+    const uploaded = await upload(owner, "a1", id)
+    const { originalPath } = uploadSchema.parse(await uploaded.json())
+    const media = {
+      ...newMedia(id, "a1"),
+      originalPath,
+      contentHash: "forged",
+      exif: { camera: "Forged" },
+    }
+    expect((await as(owner, "POST", "/api/media", media)).status).toBe(200)
+
+    const files = await readdir(dataDir, { recursive: true })
+    const stored = files.find((file) => file.endsWith(`${id}-original.jpg`))
+    expect(
+      await query("select contentHash, exif from media where id = ?", [id]),
+    ).toEqual([
+      {
+        contentHash: sha256(await readFile(join(dataDir, stored!))),
+        exif: "{}",
+      },
+    ])
+  })
+
+  it("imports metadata and replaces only those of the given photos", async () => {
+    const { albumId, photos, metadataUrl } = await albumWithPhotos([50, 51, 52])
+    const entries = [
+      {
+        sha256: photos[0]!.sha256,
+        description: "Žaneta na kopci.",
+        people: ["Žaneta", "Ben", "Žaneta"],
+        place: { name: "Lhota" },
+        tags: ["zima"],
+        date: "2012-07-01T12:00:00",
+        datePrecision: "year",
+      },
+      { fileName: "51.jpg", people: ["Ben"] },
+      { fileName: "none.jpg" },
+    ]
+    const report = {
+      matchedByContent: 1,
+      matchedByName: ["51.jpg"],
+      unmatched: ["none.jpg"],
+      conflicts: [],
+      photosWithoutMetadata: ["52.jpg"],
+      newPeople: ["Žaneta", "Ben"],
+    }
+
+    const trial = await sendJson(`${metadataUrl}?dryRun=true`, {
+      photos: entries,
+    })
+    expect(await trial.json()).toEqual(report)
+    expect(await infoOf(albumId)).toEqual([])
+    expect(await query("select * from person where name = 'Ben'")).toEqual([])
+
+    const imported = await sendJson(metadataUrl, { photos: entries })
+    expect(await imported.json()).toEqual(report)
+    const first = {
+      originalName: "50.jpg",
+      description: "Žaneta na kopci.",
+      place: "Lhota",
+      dateTaken: "2012-07-01T10:00:00.000Z",
+      datePrecision: "year",
+      tags: '["zima"]',
+      searchText: " zaneta na kopci zaneta ben zaneta lhota zima",
+      people: "Žaneta,Ben",
+    }
+    const before = await infoOf(albumId)
+    expect(before).toMatchObject([first, { people: "Ben" }])
+
+    const again = await sendJson(metadataUrl, { photos: entries })
+    expect(await again.json()).toEqual({ ...report, newPeople: [] })
+    expect(await infoOf(albumId)).toEqual(before)
+
+    const tool = await callTool("import_metadata", {
+      albumId,
+      photos: [{ fileName: "51.jpg", description: "Jen text" }],
+    })
+    expect(tool.structuredContent).toMatchObject({ matchedByName: ["51.jpg"] })
+    expect(await infoOf(albumId)).toEqual([
+      before[0],
+      {
+        originalName: "51.jpg",
+        description: "Jen text",
+        place: null,
+        dateTaken: null,
+        datePrecision: null,
+        tags: null,
+        searchText: " jen text",
+        people: null,
+      },
+    ])
+
+    // The imported date wins over the one from the file
+    const album = await callTool("get_album", { albumId, includeMedia: true })
+    expect(album.structuredContent).toMatchObject({
+      media: [
+        { dateTaken: "2012-07-01T10:00:00.000Z", hasMetadata: true },
+        { dateTaken: "2024-07-01T10:30:00.000Z" },
+        { dateTaken: "2024-07-01T10:30:00.000Z" },
+      ],
+    })
+  })
+
+  it("refuses metadata without a valid token", async () => {
+    const later = Date.now() + 60_000
+    const cases: [string, number][] = [
+      [uploadToken(member, "a1", later), 200],
+      [`${uploadToken(member, "a1", later)}x`, 401],
+      [uploadToken(member, "a1", Date.now() - 1000), 401],
+      [uploadToken(outsider, "a1", later), 403],
+      [uploadToken(member, "a2", later), 403],
+    ]
+    const statuses = await Promise.all(
+      cases.map(async ([token]) => {
+        const body = { photos: [{ fileName: "none.jpg" }] }
+        return (await sendJson(`/api/metadata/${token}`, body)).status
+      }),
+    )
+    expect(statuses).toEqual(cases.map(([, status]) => status))
+  })
+
+  it.each<[string, string, string, number, string]>([
+    ["an unknown key", "", '{"photos":[{"fileNme":"a"}]}', 400, "fileNme"],
+    ["another value of dryRun", "?dryRun=1", '{"photos":[]}', 400, "dryRun"],
+    ["a text", "", "no", 400, "not JSON"],
+    ["too much data", "", " ".repeat(1024 * 1024 + 1), 413, "several"],
+  ])("refuses metadata with %s", async (_, search, body, status, text) => {
+    const token = uploadToken(member, "a1", Date.now() + 60_000)
+    const response = await send(`/api/metadata/${token}${search}`, { body })
+    expect(response.status).toBe(status)
+    expect(await response.json()).toMatchObject({
+      message: expect.stringContaining(text),
+    })
+  })
+
+  it("links a moved photo to people of its new project", async () => {
+    const { albumId, photos, metadataUrl } = await albumWithPhotos([53])
+    const { id } = photos[0]!
+    const entry = { sha256: photos[0]!.sha256, people: ["Cyril", "Dana"] }
+    await sendJson(metadataUrl, { photos: [entry] })
+
+    const created = await as(member, "POST", "/api/projects", { name: "Other" })
+    const { id: projectId } = idSchema.parse(await created.json())
+    await query(
+      "insert into person (id, projectId, name, slug) values ('dana', ?, 'Dana', 'dana')",
+      [projectId],
+    )
+    const target = await callTool("create_album", { ...mcpAlbum, projectId })
+    const targetId = albumResultSchema.parse(target.structuredContent).album.id
+    await callTool("move_media", {
+      albumId,
+      targetAlbumId: targetId,
+      mediaIds: [id],
+    })
+    const links = await query(
+      "select p.name, p.projectId from media_person mp join person p on p.id = mp.personId where mp.mediaId = ? order by mp.position",
+      [id],
+    )
+    expect(links).toEqual([
+      { name: "Cyril", projectId },
+      { name: "Dana", projectId },
+    ])
+
+    await callTool("delete_media", { albumId: targetId, mediaIds: [id] })
+    const left = await query(
+      "select mediaId from media_info where mediaId = ?1 union all select mediaId from media_person where mediaId = ?1",
+      [id],
+    )
+    expect(left).toEqual([])
+  })
+
+  it("shows a person and finds photos without a session", async () => {
+    const created = await as(member, "POST", "/api/projects", { name: "Lidé" })
+    const { id: projectId } = idSchema.parse(await created.json())
+    const [first, second] = await Promise.all([
+      albumWithPhotos([60, 61], projectId),
+      albumWithPhotos([62], projectId),
+    ])
+    const other = await albumWithPhotos([63])
+    const olga = { people: ["Olga"], description: "Žaneta s batohem 100%" }
+    await Promise.all([
+      sendJson(first.metadataUrl, {
+        photos: [
+          {
+            ...olga,
+            fileName: "60.jpg",
+            place: { name: "Lhota" },
+            // Still 2011 in UTC
+            date: "2012-01-01T00:30:00",
+          },
+          { fileName: "61.jpg", description: "Pleso", people: ["Filip"] },
+        ],
+      }),
+      sendJson(second.metadataUrl, {
+        photos: [{ ...olga, fileName: "62.jpg", date: "2011-05-01T10:00:00" }],
+      }),
+      sendJson(other.metadataUrl, {
+        photos: [{ ...olga, fileName: "63.jpg" }],
+      }),
+    ])
+    const project = await slugOf("project", projectId)
+    const album = await slugOf("album", first.albumId)
+
+    const page = await fetch(`/api/projects/by-slug/${project}`)
+    const { people } = z
+      .object({
+        people: z.array(
+          z.object({ name: z.string(), slug: z.string(), count: z.number() }),
+        ),
+      })
+      .parse(await page.json())
+    expect(people).toMatchObject([
+      { name: "Olga", count: 2 },
+      { name: "Filip", count: 1 },
+    ])
+
+    const person = await fetch(`/api/people/by-slug/${people[0]!.slug}`)
+    expect(await person.json()).toMatchObject({
+      person: { name: "Olga", count: 2 },
+      project: { slug: project },
+      media: [{ originalName: "62.jpg" }, { originalName: "60.jpg" }],
+    })
+    const html = await (await fetch(`/o/${people[0]!.slug}`)).text()
+    expect(html).toContain("2 fotky")
+    expect(html).toContain("noindex")
+    expect((await fetch("/api/people/by-slug/none")).status).toBe(404)
+
+    expect(await find({ project, q: "zaneta BATOH" })).toEqual([
+      "62.jpg",
+      "60.jpg",
+    ])
+    expect(await find({ album, q: "zaneta batoh" })).toEqual(["60.jpg"])
+    expect(await find({ project, q: "les" })).toEqual([])
+    expect(await find({ project, q: "%" })).toEqual([])
+    expect(await find({ project, q: "z_neta" })).toEqual([])
+    expect(await find({ project, year: "2012" })).toEqual(["60.jpg"])
+    const all = { q: "batoh", person: "Olga", place: "Lhota", year: "2012" }
+    expect(await find({ project, ...all })).toEqual(["60.jpg"])
+    expect(await find({ project, ...all, person: "Filip" })).toEqual([])
+
+    const filters = await fetch(`/api/search/filters?album=${album}`)
+    expect(await filters.json()).toEqual({
+      people: ["Filip", "Olga"],
+      places: ["Lhota"],
+      years: [2024, 2012],
+    })
+  })
+
+  it.each([
+    ["no filter", "project=x", 400],
+    ["no scope", "q=a", 400],
+    ["two scopes", "project=x&album=x&q=a", 400],
+    ["an unknown project", "project=none&q=a", 404],
+    ["an unknown album", "album=none&q=a", 404],
+  ])("refuses a search with %s", async (_, search, status) => {
+    expect((await fetch(`/api/search?${search}`)).status).toBe(status)
   })
 
   it("MCP serves the instructions and the upload skill", async () => {

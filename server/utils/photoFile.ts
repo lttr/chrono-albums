@@ -1,6 +1,7 @@
 import { createHash, type Hash } from "node:crypto"
 import * as ExifReader from "exifreader"
-import type { GpsTags } from "~~/shared/types/media"
+import type { GpsTags, PhotoExif } from "~~/shared/types/media"
+import { pragueToUtc } from "~~/shared/utils/pragueTime"
 
 // Node finds no named exports in this CommonJS package, only the default one,
 // which its types don't have
@@ -8,18 +9,6 @@ import type { GpsTags } from "~~/shared/types/media"
 const { load } = (
   "default" in ExifReader ? ExifReader.default : ExifReader
 ) as typeof ExifReader
-
-// EXIF dates have no time zone. The web uploader reads them in the browser's
-// zone, which is this one for the people who use the app.
-const TIME_ZONE = "Europe/Prague"
-const DAY = 24 * 60 * 60 * 1000
-
-// Swedish dates look like ISO ones
-const localTime = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: TIME_ZONE,
-  dateStyle: "short",
-  timeStyle: "medium",
-})
 
 /** Whether the bytes start like a JPEG, whatever the file name says. */
 export function isJpeg(file: Buffer) {
@@ -77,34 +66,97 @@ export function readPhotoExif(file: Buffer) {
   }
 }
 
+/** What the app keeps about the stored original of a photo, for its record. */
+export function describeOriginal(file: Buffer) {
+  return {
+    contentHash: createHash("sha256").update(file).digest("hex"),
+    exif: readCameraExif(file),
+  }
+}
+
+/** Camera and its settings, as far as the file has them. */
+export function readCameraExif(file: Buffer): PhotoExif {
+  let exif: ExifReader.ExpandedTags["exif"]
+  try {
+    exif = load(file, { expanded: true }).exif
+  } catch {
+    // `readPhotoExif` warns about it
+    return {}
+  }
+  if (!exif) {
+    return {}
+  }
+  const values: PhotoExif = {
+    camera: cameraName(textOf(exif.Make), textOf(exif.Model)),
+    lens: textOf(exif.LensModel),
+    focalLength: positive(exif.FocalLength),
+    focalLength35: positive(exif.FocalLengthIn35mmFilm),
+    aperture: positive(exif.FNumber),
+    exposureTime: positive(exif.ExposureTime),
+    iso: positive(firstOf(exif.ISOSpeedRatings)),
+  }
+  // Without the empty ones, as JSON would keep them
+  return Object.fromEntries(
+    Object.entries(values).filter(([, value]) => value !== undefined),
+  )
+}
+
+interface ExifTag {
+  value?: unknown
+}
+
+function textOf(tag: ExifTag | undefined) {
+  const value: unknown = Array.isArray(tag?.value) ? tag.value[0] : tag?.value
+  // Some cameras fill the rest of the field with zero bytes
+  const clean =
+    typeof value === "string" ? value.replace(/\0.*$/s, "").trim() : ""
+  return clean || undefined
+}
+
+/** The tag with only its first value; some cameras repeat the ISO. */
+function firstOf(tag: ExifTag | undefined): ExifTag {
+  return { value: Array.isArray(tag?.value) ? tag.value[0] : tag?.value }
+}
+
+/** Number of a tag, which can be a fraction such as `[1, 125]`. */
+function positive(tag: ExifTag | undefined) {
+  const value: unknown = tag?.value
+  const number = Array.isArray(value)
+    ? value.length === 2
+      ? Number(value[0]) / Number(value[1])
+      : Number(value[0])
+    : Number(value)
+  return Number.isFinite(number) && number > 0
+    ? Number(number.toPrecision(6))
+    : undefined
+}
+
+/** Such as `Sony DSC-RX100M7` from `SONY` and `DSC-RX100M7`. */
+export function cameraName(
+  make: string | undefined,
+  model: string | undefined,
+) {
+  // "NIKON CORPORATION" and "OLYMPUS IMAGING CORP."
+  const brand = make?.split(/[\s,]/)[0]
+  if (!brand || !model) {
+    return model ?? make
+  }
+  const pretty = /^[A-Z]{4,}$/.test(brand)
+    ? brand.charAt(0) + brand.slice(1).toLowerCase()
+    : brand
+  return model.toLowerCase().startsWith(brand.toLowerCase())
+    ? pretty + model.slice(brand.length)
+    : `${pretty} ${model}`
+}
+
 /** Turn an EXIF date such as `2024:07:01 12:30:00` into an ISO one in UTC. */
 export function parseExifDate(text: string | undefined) {
-  // Year 1 is a common placeholder for no date, and zoneOffset needs four digits
-  const match = text?.match(
-    /^((?:1[89]|2\d)\d\d):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/,
-  )
+  const match = text?.match(/^(\d{4}):(\d\d):(\d\d) (\d\d:\d\d:\d\d)/)
   if (!match) {
     return undefined
   }
   const [, year, month, day, time] = match
-  const iso = `${year}-${month}-${day}T${time}.000Z`
-  const local = Date.parse(iso)
-  // Cameras without a set clock write zeros, and February 31 would roll over
-  if (Number.isNaN(local) || new Date(local).toISOString() !== iso) {
-    return undefined
-  }
-
-  // The day before decides the hour that repeats in autumn, as browsers do
-  const offsetBefore = zoneOffset(local - DAY)
-  const guess = local - offsetBefore
-  const offset = zoneOffset(guess)
-  return new Date(
-    offset === offsetBefore ? guess : local - offset,
-  ).toISOString()
-}
-
-function zoneOffset(time: number) {
-  return Date.parse(`${localTime.format(time).replace(" ", "T")}Z`) - time
+  return pragueToUtc(`${year}-${month}-${day}T${time}`)
 }
 
 function validLocation(gps: GpsTags | undefined) {

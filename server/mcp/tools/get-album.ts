@@ -13,7 +13,9 @@ export default defineMcpTool({
     includeMedia: z
       .boolean()
       .default(false)
-      .describe("Also list every photo and video. Long for a big album."),
+      .describe(
+        "Also list every photo and video, and whether it has imported metadata. Long for a big album.",
+      ),
   }),
   annotations: { readOnlyHint: true, openWorldHint: false },
   handler: async ({ albumId, includeMedia }, event) => {
@@ -23,13 +25,14 @@ export default defineMcpTool({
       album: { ...album, mediaCount: media.length },
       // Without the inline previews and URLs, which only the web needs
       media: includeMedia
-        ? media.map(({ id, originalName, kind, width, height, dateTaken }) => ({
-            id,
-            originalName,
-            kind,
-            width,
-            height,
-            dateTaken,
+        ? media.map((item) => ({
+            id: item.id,
+            originalName: item.originalName,
+            kind: item.kind,
+            width: item.width,
+            height: item.height,
+            dateTaken: item.dateTaken,
+            hasMetadata: item.hasMetadata,
           }))
         : undefined,
     }

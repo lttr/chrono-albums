@@ -1,6 +1,8 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { count, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
+import { effectiveDate } from "~~/server/utils/effectiveDate"
+import { listPeople } from "~~/server/utils/search"
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, "slug")
@@ -26,6 +28,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const project = projectResult[0]!
+  const people = await listPeople(eq(schema.album.projectId, project.id))
 
   // Get categories for this project
   const categories = await db
@@ -45,6 +48,7 @@ export default defineEventHandler(async (event) => {
         slug: project.slug,
         name: project.name,
       },
+      people,
       hasCategories: true,
       categories,
       albums: [],
@@ -73,6 +77,7 @@ export default defineEventHandler(async (event) => {
         slug: project.slug,
         name: project.name,
       },
+      people,
       hasCategories: false,
       categories: [],
       albums: [],
@@ -87,11 +92,12 @@ export default defineEventHandler(async (event) => {
       albumId: schema.media.albumId,
       slug: schema.media.slug,
       lqip: schema.media.lqip,
-      dateTaken: schema.media.dateTaken,
+      dateTaken: effectiveDate,
       fileName: schema.media.fileName,
       createdAt: schema.media.createdAt,
     })
     .from(schema.media)
+    .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
     .where(inArray(schema.media.albumId, albumIds))
 
   // Group media by album
@@ -174,6 +180,7 @@ export default defineEventHandler(async (event) => {
       slug: project.slug,
       name: project.name,
     },
+    people,
     hasCategories: false,
     categories: [],
     albums: albumsWithCovers,

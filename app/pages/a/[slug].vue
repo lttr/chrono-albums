@@ -31,16 +31,19 @@
             <option value="name">Název</option>
           </select>
         </label>
+        <SearchToggle
+          v-if="data.media.length"
+          :open="isOpen"
+          @toggle="search.toggle()"
+        />
       </p>
+      <SearchPanel v-if="isOpen" :search />
     </header>
 
-    <JustifiedGrid
-      v-if="sortedMedia.length"
-      :media="sortedMedia"
-      @open="(idx, trigger) => open(idx, trigger)"
-    />
+    <MediaGallery v-if="shownMedia.length" :media="shownMedia" />
+    <LoadMore v-if="isActive" :search />
 
-    <p v-else-if="data && !data.media.length" class="empty-state">
+    <p v-if="data && !data.media.length" class="empty-state">
       Album has no photos yet.
     </p>
 
@@ -49,8 +52,11 @@
 </template>
 
 <script setup lang="ts">
-import JustifiedGrid from "~/components/album/JustifiedGrid.vue"
-import { useLightbox } from "~/composables/useLightbox"
+import MediaGallery from "~/components/lightbox/MediaGallery.vue"
+import LoadMore from "~/components/search/LoadMore.vue"
+import SearchPanel from "~/components/search/SearchPanel.vue"
+import SearchToggle from "~/components/search/SearchToggle.vue"
+import { useMediaSearch } from "~/composables/useMediaSearch"
 import { formatMonthYear } from "~/utils/date"
 
 definePageMeta({
@@ -113,7 +119,17 @@ const sortedMedia = computed(() => {
   })
 })
 
-const { open } = useLightbox(sortedMedia)
+const search = await useMediaSearch({ album: route.params.slug })
+const { isOpen, isActive } = search
+
+// The results in the order of the page
+const shownMedia = computed(() => {
+  if (!isActive.value) {
+    return sortedMedia.value
+  }
+  const found = new Set(search.media.value.map(({ id }) => id))
+  return sortedMedia.value.filter(({ id }) => found.has(id))
+})
 
 useHead({
   title: () => data.value?.album?.title ?? "Album",

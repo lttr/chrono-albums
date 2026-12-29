@@ -2,10 +2,21 @@
   <div class="project-page">
     <header v-if="data?.project" class="project-header">
       <h1>{{ data.project.name }}</h1>
+      <SearchToggle :open="isOpen" @toggle="search.toggle()" />
+      <SearchPanel v-if="isOpen" :search class="project-search" />
     </header>
 
+    <template v-if="isActive">
+      <MediaGallery
+        v-if="search.media.value.length"
+        :media="search.media.value"
+        by-year
+      />
+      <LoadMore :search />
+    </template>
+
     <!-- Show categories if project has them -->
-    <section v-if="data?.hasCategories" class="categories-list">
+    <section v-else-if="data?.hasCategories" class="categories-list">
       <h2>Kategorie</h2>
       <div class="p-auto-grid categories-grid">
         <NuxtLink
@@ -43,12 +54,29 @@
       Projekt neobsahuje žádná alba.
     </p>
 
+    <section v-if="data?.people.length && !isActive" class="people">
+      <h2>Lidé</h2>
+      <ul class="people-list">
+        <li v-for="person of data.people" :key="person.slug">
+          <NuxtLink class="person" :to="`/o/${person.slug}`">
+            {{ person.name }}
+            <span class="person-count">{{ person.count }}</span>
+          </NuxtLink>
+        </li>
+      </ul>
+    </section>
+
     <p v-if="error" class="error-state">Projekt nenalezen.</p>
   </div>
 </template>
 
 <script lang="ts" setup>
+import MediaGallery from "~/components/lightbox/MediaGallery.vue"
+import LoadMore from "~/components/search/LoadMore.vue"
+import SearchPanel from "~/components/search/SearchPanel.vue"
+import SearchToggle from "~/components/search/SearchToggle.vue"
 import AlbumCard from "~/components/timeline/AlbumCard.vue"
+import { useMediaSearch } from "~/composables/useMediaSearch"
 
 definePageMeta({
   layout: "gallery",
@@ -60,6 +88,9 @@ useHead({
 
 const route = useRoute("p-slug")
 const { data, error } = useFetch(`/api/projects/by-slug/${route.params.slug}`)
+
+const search = await useMediaSearch({ project: route.params.slug })
+const { isOpen, isActive } = search
 </script>
 
 <style scoped>
@@ -74,8 +105,41 @@ const { data, error } = useFetch(`/api/projects/by-slug/${route.params.slug}`)
 
 .project-header {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
+}
+
+.project-search {
+  flex-basis: 100%;
+}
+
+.people-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-1);
+  border-radius: var(--radius-2);
+  color: inherit;
+  text-decoration: none;
+}
+
+.person:hover {
+  background: var(--surface-2);
+}
+
+.person-count {
+  color: var(--text-color-2);
+  font-size: var(--font-size--1);
 }
 
 .categories-list,

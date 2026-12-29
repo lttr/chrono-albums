@@ -32,7 +32,7 @@ import GridItem from "~/components/album/GridItem.vue"
 import VideoGridItem from "~/components/album/VideoGridItem.vue"
 import { useJustifiedLayout } from "~/composables/useJustifiedLayout"
 
-interface MediaItem {
+export interface MediaItem {
   id: string
   slug: string
   kind: "image" | "video"
@@ -40,6 +40,7 @@ interface MediaItem {
   height: number | null
   thumbnailUrl: string
   fullUrl: string
+  originalUrl: string
   lqip: string | null
   originalName?: string | null
   // Video-specific

@@ -71,3 +71,17 @@ export interface GpsTags {
   Longitude?: number
   Altitude?: number
 }
+
+/** Camera data of a photo, for display only. */
+export interface PhotoExif {
+  camera?: string
+  lens?: string
+  /** Millimetres */
+  focalLength?: number
+  focalLength35?: number
+  /** The f-number */
+  aperture?: number
+  /** Seconds */
+  exposureTime?: number
+  iso?: number
+}

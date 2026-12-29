@@ -11,7 +11,7 @@ const VALID_FOR = 60 * 60 * 1000
 export default defineMcpTool({
   name: "create_upload_url",
   description:
-    'Get a URL for adding photos and videos to an album from a shell, and the format they must have. One URL takes any number of files for one hour. Send each file with: curl --fail-with-body -T IMG_1.jpg "<url>/" (with the slash, curl appends the file name). The URL is a secret.',
+    'Get a URL for adding photos and videos to an album from a shell, and the format they must have. One URL takes any number of files for one hour. Send each file with: curl --fail-with-body -T IMG_1.jpg "<url>/" (with the slash, curl appends the file name). The metadataUrl takes imported metadata of the photos, see the import-metadata skill. Both URLs are secrets.',
   inputSchema: z.object({ albumId: z.string() }),
   annotations: { readOnlyHint: true, openWorldHint: false },
   handler: async ({ albumId }, event) => {
@@ -26,6 +26,7 @@ export default defineMcpTool({
     const { origin } = getRequestURL(event, { xForwardedProto: true })
     return {
       url: `${origin}/api/uploads/${token}`,
+      metadataUrl: `${origin}/api/metadata/${token}`,
       expiresAt: new Date(expiresAt).toISOString(),
       ...UPLOAD_CONTRACT,
     }

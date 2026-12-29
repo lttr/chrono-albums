@@ -69,13 +69,18 @@ Roles are scoped to individual projects. A user's role in Project A has no effec
 | Upload media    |   ✓   |   ✓    |
 | Edit media      |   ✓   |   ✓    |
 | Delete media    |   ✓   |   ✓    |
+| Import metadata |   ✓   |   ✓    |
 | **Jobs**        |       |        |
 | View jobs       |   ✓   |   ✓    |
 | Retry job       |   ✓   |   ✓    |
 
+A job belongs to the project of the video it processes.
+
 A user outside the project can do none of this. Public gallery pages need no role.
 
-A job belongs to the project of the video it processes.
+## Public pages
+
+Anyone with the link can open a project (`/p/`), a category, an album (`/a/`) and a person (`/o/`), and search a project or an album. They also see what is known about each photo: description, people, date, place, GPS position and camera. Imported tags are not returned. The pages ask search engines not to index them.
 
 ## Server checks
 
@@ -86,6 +91,8 @@ API routes enforce the table with the helpers in `server/utils/projectAccess.ts`
 - `requireAlbumMember(event, albumId)` - owner or member of the album's project
 - `checkProjectMember`, `checkProjectOwner`, `checkAlbumMember` - the same checks for a user ID, for callers without a session such as the MCP tools
 - `projectIdsOfUser(userId)` - subquery that limits lists to the user's projects
+
+The upload URL for photos and the one for metadata carry a signed token instead of a session. The server checks on each request that its user is still a member of the album's project.
 
 A unique index keeps a project from having two owners.
 

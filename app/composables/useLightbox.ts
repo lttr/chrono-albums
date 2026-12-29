@@ -2,6 +2,7 @@ import PhotoSwipeLightbox from "photoswipe/lightbox"
 import "photoswipe/style.css"
 
 interface LightboxMedia {
+  slug: string
   fullUrl: string
   originalUrl: string
   thumbnailUrl: string
@@ -12,14 +13,27 @@ interface LightboxMedia {
   processing?: boolean
 }
 
-export function useLightbox(media: Ref<LightboxMedia[]>) {
+/**
+ * PhotoSwipe over the media. While `infoOpen`, the caller renders the info panel
+ * of `currentSlug` into `root` and the photo leaves room for it.
+ */
+export function useLightbox(
+  media: Ref<LightboxMedia[]>,
+  infoPanel: Ref<HTMLElement | undefined>,
+) {
   const { polite } = useAnnouncer()
   const lightbox = ref<PhotoSwipeLightbox | null>(null)
   const videoElements = new WeakMap<object, HTMLVideoElement>()
   const triggerElement = ref<HTMLElement | null>(null)
+  /** Element of the open lightbox */
+  const root = shallowRef<HTMLElement>()
+  const infoOpen = ref(false)
+  const currentSlug = ref<string>()
+  let infoButton: HTMLElement | undefined
 
   const dataSource = computed(() =>
     media.value.map((item) => ({
+      slug: item.slug,
       src: item.fullUrl,
       msrc: item.thumbnailUrl,
       width: item.width ?? 1600,
@@ -38,6 +52,33 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
       pswpModule: () => import("photoswipe"),
       preload: [1, 2],
       closeOnVerticalDrag: true,
+      getViewportSizeFn: availableSize,
+    })
+
+    lightbox.value.on("afterInit", () => {
+      root.value = lightbox.value?.pswp?.element
+    })
+
+    lightbox.value.on("keydown", (e) => {
+      const { originalEvent } = e
+      const inPanel =
+        originalEvent.target instanceof Node &&
+        infoPanel.value?.contains(originalEvent.target) === true
+      if (originalEvent.key === "Escape" && infoOpen.value) {
+        e.preventDefault()
+        infoOpen.value = false
+      } else if (
+        originalEvent.key.toLowerCase() === "i" &&
+        !originalEvent.ctrlKey &&
+        !originalEvent.metaKey &&
+        !originalEvent.altKey
+      ) {
+        e.preventDefault()
+        infoOpen.value = !infoOpen.value
+      } else if (inPanel && originalEvent.key !== "Tab") {
+        // The keys scroll the panel and don't move the photo
+        e.preventDefault()
+      }
     })
 
     // Handle video content loading
@@ -94,6 +135,9 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
         return
       }
 
+      const slug: unknown = pswp.currSlide?.data.slug
+      currentSlug.value = typeof slug === "string" ? slug : undefined
+
       polite(`${pswp.currIndex + 1} z ${pswp.getNumItems()}`)
 
       // Pause all videos except current
@@ -136,6 +180,9 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
 
     // Restore focus after lightbox closes
     lightbox.value.on("destroy", () => {
+      root.value = undefined
+      infoButton = undefined
+      infoOpen.value = false
       setTimeout(() => {
         triggerElement.value?.focus()
         triggerElement.value = null
@@ -166,10 +213,61 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
           })
         },
       })
+
+      lightbox.value?.pswp?.ui?.registerElement({
+        name: "info-button",
+        order: 7,
+        isButton: true,
+        title: "Informace (i)",
+        ariaLabel: "Informace",
+        html: {
+          isCustomSVG: true,
+          inner:
+            '<path d="M16 7a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14Zm-1.1 2.6v2.2h2.2v-2.2Zm0 3.6v5.4h2.2v-5.4Z" id="pswp__icn-info"/>',
+          outlineID: "pswp__icn-info",
+        },
+        onInit: (el) => {
+          infoButton = el
+          el.setAttribute("aria-expanded", "false")
+        },
+        onClick: () => {
+          infoOpen.value = !infoOpen.value
+        },
+      })
     })
 
     lightbox.value.init()
   })
+
+  /** Size for the photo: the window without the info panel. */
+  function availableSize() {
+    const size = {
+      x: document.documentElement.clientWidth,
+      y: window.innerHeight,
+    }
+    const panel = infoPanel.value
+    if (panel && panel.offsetWidth < size.x) {
+      size.x -= panel.offsetWidth
+    } else if (panel) {
+      size.y -= panel.offsetHeight
+    }
+    // The buttons are placed inside it
+    const wrap = lightbox.value?.pswp?.scrollWrap
+    if (wrap) {
+      wrap.style.width = panel ? `${size.x}px` : ""
+      wrap.style.height = panel ? `${size.y}px` : ""
+    }
+    return size
+  }
+
+  watch(infoOpen, (isOpen) => {
+    infoButton?.setAttribute("aria-expanded", String(isOpen))
+    // Before the panel with the focus disappears
+    if (!isOpen && infoPanel.value?.contains(document.activeElement)) {
+      infoButton?.focus()
+    }
+  })
+  watch(infoPanel, () => lightbox.value?.pswp?.updateSize(), { flush: "post" })
 
   // Update data source when media changes
   watch(dataSource, (newSource) => {
@@ -198,5 +296,5 @@ export function useLightbox(media: Ref<LightboxMedia[]>) {
     lightbox.value = null
   })
 
-  return { open }
+  return { open, root, infoOpen, currentSlug }
 }
