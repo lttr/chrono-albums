@@ -1,5 +1,4 @@
 <template>
-  <!-- PhotoSwipe cancels the wheel, which would stop the scrolling -->
   <aside
     class="photo-info"
     tabindex="0"
@@ -7,6 +6,8 @@
     :aria-busy="!info && !error"
     @wheel.stop
   >
+    <!-- PhotoSwipe cancels the wheel, which would stop the scrolling. This is
+      inside, because a comment beside the root breaks $el in development. -->
     <button
       type="button"
       class="close"
