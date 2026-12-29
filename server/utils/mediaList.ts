@@ -38,6 +38,13 @@ export function withUrls<T extends ListedMedia>({ processing, ...item }: T) {
   })
 }
 
+/** Order of the media within one album. */
+export function albumOrder(sortOrder: "date" | "name" | null) {
+  return sortOrder === "name"
+    ? asc(schema.media.originalName)
+    : asc(effectiveDate)
+}
+
 /** Media from any albums by date; the ones without a date come last. */
 export function mediaAcrossAlbums(where: SQL | undefined, orderBy: SQL[] = []) {
   return db

@@ -1,8 +1,7 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
-import { asc, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { db, schema } from "hub:db"
-import { effectiveDate } from "~~/server/utils/effectiveDate"
-import { listedMedia, withUrls } from "~~/server/utils/mediaList"
+import { albumOrder, listedMedia, withUrls } from "~~/server/utils/mediaList"
 
 export default defineEventHandler(async (event) => {
   const slug = getRouterParam(event, "slug")
@@ -42,17 +41,12 @@ export default defineEventHandler(async (event) => {
   }
 
   const album = albumDetails[0]!
-  const orderBy =
-    album.sortOrder === "name"
-      ? asc(schema.media.originalName)
-      : asc(effectiveDate)
-
   const mediaItems = await db
     .select(listedMedia)
     .from(schema.media)
     .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
     .where(eq(schema.media.albumId, album.id))
-    .orderBy(orderBy)
+    .orderBy(albumOrder(album.sortOrder))
 
   return {
     album,

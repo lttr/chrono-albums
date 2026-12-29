@@ -1,9 +1,12 @@
 import { createError } from "nuxt/server"
-import { and, asc, count, desc, eq, inArray } from "drizzle-orm"
+import { and, count, desc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { checkCategoryInProject } from "~~/server/utils/categories"
-import { effectiveDate } from "~~/server/utils/effectiveDate"
-import { projectIdsOfUser } from "~~/server/utils/projectAccess"
+import { albumOrder, listedMedia, withUrls } from "~~/server/utils/mediaList"
+import {
+  projectIdOfAlbum,
+  projectIdsOfUser,
+} from "~~/server/utils/projectAccess"
 import { generateSlug } from "~~/server/utils/slug"
 import type { AlbumUpdate } from "~~/shared/types/albums"
 import type { NewAlbum } from "~~/shared/types/db"
@@ -80,43 +83,18 @@ export async function getAlbumWithMedia(id: string) {
   }
 
   const album = albumDetails[0]!
-  const orderBy =
-    album.sortOrder === "name"
-      ? asc(schema.media.originalName)
-      : asc(effectiveDate)
-
   const mediaItems = await db
-    .select({
-      id: schema.media.id,
-      slug: schema.media.slug,
-      fileName: schema.media.fileName,
-      originalName: schema.media.originalName,
-      mimeType: schema.media.mimeType,
-      kind: schema.media.kind,
-      width: schema.media.width,
-      height: schema.media.height,
-      dateTaken: effectiveDate,
-      importedFor: schema.mediaInfo.mediaId,
-      lqip: schema.media.lqip,
-    })
+    .select({ ...listedMedia, importedFor: schema.mediaInfo.mediaId })
     .from(schema.media)
     .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
     .where(eq(schema.media.albumId, id))
-    .orderBy(orderBy)
-
-  // Transform to slug-based URLs
-  const mediaWithUrls = mediaItems.map(({ importedFor, ...item }) =>
-    Object.assign(item, {
-      hasMetadata: importedFor !== null,
-      thumbnailUrl: `/m/${item.slug}/thumb`,
-      fullUrl: `/m/${item.slug}`,
-      originalUrl: `/m/${item.slug}/original`,
-    }),
-  )
+    .orderBy(albumOrder(album.sortOrder))
 
   return {
     album,
-    media: mediaWithUrls,
+    media: mediaItems.map(({ importedFor, ...item }) =>
+      Object.assign(withUrls(item), { hasMetadata: importedFor !== null }),
+    ),
   }
 }
 
@@ -151,16 +129,9 @@ export async function updateAlbum(id: string, changes: AlbumUpdate) {
     throw createError({ status: 400, message: "Nothing to update" })
   }
 
-  const album = await db
-    .select({ projectId: schema.album.projectId })
-    .from(schema.album)
-    .where(eq(schema.album.id, id))
-    .get()
-  if (!album) {
-    throw createError({ status: 404, message: "Album not found" })
-  }
+  const projectId = await projectIdOfAlbum(id)
   if (changes.categoryId) {
-    await checkCategoryInProject(changes.categoryId, album.projectId)
+    await checkCategoryInProject(changes.categoryId, projectId)
   }
 
   return db

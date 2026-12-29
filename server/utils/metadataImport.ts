@@ -1,8 +1,8 @@
-import { createError } from "nuxt/server"
 import { and, asc, eq, inArray } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { matchMetadata } from "~~/server/utils/metadataMatch"
 import { chunks, insertPeople, personIdByName } from "~~/server/utils/people"
+import { projectIdOfAlbum } from "~~/server/utils/projectAccess"
 import { importDateToUtc, type PhotoMetadata } from "~~/shared/types/metadata"
 import { searchableText } from "~~/shared/utils/searchText"
 
@@ -15,15 +15,7 @@ export async function importMetadata(
   entries: PhotoMetadata[],
   { dryRun }: { dryRun: boolean },
 ) {
-  const album = await db
-    .select({ projectId: schema.album.projectId })
-    .from(schema.album)
-    .where(eq(schema.album.id, albumId))
-    .get()
-  if (!album) {
-    throw createError({ status: 404, message: "Album not found" })
-  }
-  const { projectId } = album
+  const projectId = await projectIdOfAlbum(albumId)
   const photos = await db
     .select({
       id: schema.media.id,
@@ -49,11 +41,11 @@ export async function importMetadata(
     ...new Set(matches.flatMap(({ entry }) => entry.people ?? [])),
   ].filter((name) => !knownNames.has(name))
 
+  const matchedPhotos = matches.flatMap(({ entry, photoIds }) =>
+    photoIds.map((mediaId) => ({ mediaId, entry })),
+  )
   if (!dryRun && matches.length > 0) {
     const importedAt = new Date()
-    const matchedPhotos = matches.flatMap(({ entry, photoIds }) =>
-      photoIds.map((mediaId) => ({ mediaId, entry })),
-    )
     const mediaIds = matchedPhotos.map(({ mediaId }) => mediaId)
     const info = matchedPhotos.map(({ mediaId, entry }) => ({
       mediaId,
@@ -82,7 +74,7 @@ export async function importMetadata(
     ])
   }
 
-  const matchedIds = new Set(matches.flatMap(({ photoIds }) => photoIds))
+  const matchedIds = new Set(matchedPhotos.map(({ mediaId }) => mediaId))
   return {
     matchedByContent: matches.filter(({ by }) => by === "content").length,
     matchedByName: matches

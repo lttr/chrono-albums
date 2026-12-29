@@ -24,6 +24,11 @@ export async function checkProjectOwner(userId: string, projectId: string) {
 
 /** Like `checkProjectMember`, for the project the album belongs to. */
 export async function checkAlbumMember(userId: string, albumId: string) {
+  await checkProjectMember(userId, await projectIdOfAlbum(albumId))
+}
+
+/** ID of the project the album belongs to; 404 when there is no such album. */
+export async function projectIdOfAlbum(albumId: string) {
   const album = await db
     .select({ projectId: schema.album.projectId })
     .from(schema.album)
@@ -32,7 +37,7 @@ export async function checkAlbumMember(userId: string, albumId: string) {
   if (!album) {
     throw createError({ status: 404, message: "Album not found" })
   }
-  await checkProjectMember(userId, album.projectId)
+  return album.projectId
 }
 
 /** Like `checkProjectMember`, for the project the category belongs to. */

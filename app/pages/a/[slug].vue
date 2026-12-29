@@ -64,9 +64,9 @@ definePageMeta({
 })
 
 const route = useRoute("a-slug")
-const { data, error } = await useFetch(
-  `/api/albums/by-slug/${route.params.slug}`,
-)
+// Without await, so the search doesn't wait for the album
+const albumRequest = useFetch(`/api/albums/by-slug/${route.params.slug}`)
+const { data, error } = albumRequest
 
 // Sort order management with localStorage persistence
 const localStorageKey = computed(() => `albumSort:${route.params.slug}`)
@@ -121,6 +121,7 @@ const sortedMedia = computed(() => {
 
 const search = await useMediaSearch({ album: route.params.slug })
 const { isOpen, isActive } = search
+await albumRequest
 
 // The results in the order of the page
 const shownMedia = computed(() => {

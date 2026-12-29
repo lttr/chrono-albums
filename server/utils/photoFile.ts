@@ -106,7 +106,7 @@ interface ExifTag {
 }
 
 function textOf(tag: ExifTag | undefined) {
-  const value: unknown = Array.isArray(tag?.value) ? tag.value[0] : tag?.value
+  const { value } = firstOf(tag)
   // Some cameras fill the rest of the field with zero bytes
   const clean =
     typeof value === "string" ? value.replace(/\0.*$/s, "").trim() : ""

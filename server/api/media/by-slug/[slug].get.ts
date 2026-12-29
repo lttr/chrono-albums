@@ -14,7 +14,6 @@ export default defineEventHandler(async (event) => {
       fileName: media.fileName,
       originalName: media.originalName,
       dateTaken: effectiveDate,
-      importedDate: mediaInfo.dateTaken,
       datePrecision: mediaInfo.datePrecision,
       description: mediaInfo.description,
       place: mediaInfo.place,
@@ -47,10 +46,8 @@ export default defineEventHandler(async (event) => {
     kind: row.kind,
     fileName: row.originalName ?? row.fileName,
     dateTaken: row.dateTaken,
-    // The precision belongs to the imported date, a date from the file is exact
-    datePrecision: row.importedDate
-      ? (row.datePrecision ?? ("exact" as const))
-      : ("exact" as const),
+    // Only imported dates have a precision, a date from the file is exact
+    datePrecision: row.datePrecision ?? ("exact" as const),
     description: row.description,
     place: row.place
       ? { name: row.place, region: row.region, country: row.country }

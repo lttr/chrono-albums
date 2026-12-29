@@ -26,9 +26,11 @@ export function personIdByName(projectId: string, name: string) {
   return sql<string>`(select id from person where projectId = ${projectId} and name = ${name})`
 }
 
+const CHUNK_SIZE = 1000
+
 /** Rows split so that no statement has too many values for SQLite. */
-export function chunks<T>(rows: T[], size = 1000) {
-  return Array.from({ length: Math.ceil(rows.length / size) }, (_, i) =>
-    rows.slice(i * size, (i + 1) * size),
+export function chunks<T>(rows: T[]) {
+  return Array.from({ length: Math.ceil(rows.length / CHUNK_SIZE) }, (_, i) =>
+    rows.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE),
   )
 }

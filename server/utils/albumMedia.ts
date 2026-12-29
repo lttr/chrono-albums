@@ -2,6 +2,7 @@ import { createError } from "nuxt/server"
 import { and, eq, inArray, ne, sql } from "drizzle-orm"
 import { db, schema } from "hub:db"
 import { insertPeople } from "~~/server/utils/people"
+import { projectIdOfAlbum } from "~~/server/utils/projectAccess"
 
 /** Media of an album by ID, in the order of the IDs; 404 if one isn't there. */
 export async function getMediaOfAlbum(albumId: string, ids: string[]) {
@@ -34,15 +35,7 @@ export async function getMediaOfAlbum(albumId: string, ids: string[]) {
  */
 export async function moveMedia(ids: string[], targetAlbumId: string) {
   const { mediaPerson, person } = schema
-  const target = await db
-    .select({ projectId: schema.album.projectId })
-    .from(schema.album)
-    .where(eq(schema.album.id, targetAlbumId))
-    .get()
-  if (!target) {
-    throw createError({ status: 404, message: "Album not found" })
-  }
-  const { projectId } = target
+  const projectId = await projectIdOfAlbum(targetAlbumId)
   const people = await db
     .selectDistinct({ name: person.name })
     .from(mediaPerson)

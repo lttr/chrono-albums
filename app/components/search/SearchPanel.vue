@@ -9,7 +9,7 @@
           type="search"
           maxlength="200"
           autocomplete="off"
-          @input="submitSoon"
+          @input="submitSoon()"
         />
       </label>
       <label v-for="select of selects" :key="select.name" class="field">
@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { useDebounceFn } from "@vueuse/core"
+import { useTimeoutFn } from "@vueuse/core"
 import type { MediaSearch } from "~/composables/useMediaSearch"
 
 const { search } = defineProps<{ search: MediaSearch }>()
@@ -76,13 +76,10 @@ function submitText() {
     void search.setFilters({ q: text.value })
   }
 }
-// The panel can close before the time is up
-let isMounted = true
-const submitSoon = useDebounceFn(() => {
-  if (isMounted) {
-    submitText()
-  }
-}, 300)
+// Every start resets the time, and closing the panel stops it
+const { start: submitSoon } = useTimeoutFn(submitText, 300, {
+  immediate: false,
+})
 
 // Back and forward change the URL, typing is already ahead of it
 watch(
@@ -98,9 +95,6 @@ onMounted(() => {
   if (!search.isActive.value) {
     input.value?.focus()
   }
-})
-onBeforeUnmount(() => {
-  isMounted = false
 })
 </script>
 

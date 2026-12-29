@@ -7,7 +7,6 @@ import {
   eq,
   gte,
   inArray,
-  isNotNull,
   like,
   lt,
   type SQL,
@@ -100,30 +99,26 @@ function takenInYear(year: number): SQL | undefined {
   )
 }
 
-function placesAndDates() {
-  return db
-    .selectDistinct({ place: schema.mediaInfo.place, date: effectiveDate })
-    .from(schema.media)
-    .innerJoin(schema.album, eq(schema.album.id, schema.media.albumId))
-    .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
-}
-
 /** Values of the filters that find something in the scope. */
 export async function listFilters(scopeQuery: SearchScope) {
   const { where } = await findScope(scopeQuery)
-  const [people, places, dates] = await Promise.all([
+  const [people, values] = await Promise.all([
     listPeople(where),
-    placesAndDates().where(and(where, isNotNull(schema.mediaInfo.place))),
-    placesAndDates().where(and(where, isNotNull(effectiveDate))),
+    db
+      .selectDistinct({ place: schema.mediaInfo.place, date: effectiveDate })
+      .from(schema.media)
+      .innerJoin(schema.album, eq(schema.album.id, schema.media.albumId))
+      .leftJoin(schema.mediaInfo, eq(schema.mediaInfo.mediaId, schema.media.id))
+      .where(where),
   ])
   const inCzech = new Intl.Collator("cs").compare
   return {
     people: people.map(({ name }) => name).toSorted(inCzech),
-    places: [...new Set(places.flatMap(({ place }) => place ?? []))].toSorted(
+    places: [...new Set(values.flatMap(({ place }) => place ?? []))].toSorted(
       inCzech,
     ),
     years: [
-      ...new Set(dates.map(({ date }) => pragueYear(date ?? ""))),
+      ...new Set(values.flatMap(({ date }) => (date ? pragueYear(date) : []))),
     ].toSorted((a, b) => b - a),
   }
 }
