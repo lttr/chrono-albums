@@ -1,9 +1,15 @@
 # Implementation notes
 
-- **Not live yet:** `NUXT_MCP_TOKEN` and `NUXT_MCP_USER_EMAIL` are set in Coolify
-  (runtime only), but phase 1 is only on the branch `feat/mcp-server`. After the
-  deploy, check that `/mcp` gives 401 without the token and works with it. The
-  configured user must have signed in to the app once.
+- **Live in production, checked 2026-12-29:** `/mcp` gives 401 without the token
+  and works with it (`list_projects` called from Claude Code). Not deployed yet:
+  `7ef0d86`, the tools to update projects and categories.
+- **Claude Code connects through `.mcp.json` (project scope).** The file names
+  only the variable `CHRONO_ALBUMS_MCP_TOKEN`; its value is in the gitignored
+  `.claude/settings.local.json`, under `env`. `claude mcp list` warns that the
+  variable is missing, but sessions do read it.
+- **Closed 2026-12-29 without a production upload test.** Not tried there: an
+  upload, the same files sent twice, and the plan's manual comparison with web
+  uploads (HEIC, GPS, an edited photo). Start here if an upload misbehaves.
 - **Don't run `typecheck` and the e2e tests at the same time.** Both write the
   generated files in `node_modules/@nuxthub/db`, and e2e then fails with 401s.
 - **`get_album` differs from the web API.** It returns the album with its media
@@ -13,7 +19,7 @@
   optional `sdk` engine and its test helpers use them.
 - **The HEIC files sampled in `~/Photos` have no GPS.** Position was tested on a
   copy with GPS added by `exiftool`.
-- **The skill over MCP was read only with a plain `resources/read`.** Check in
-  Claude Code that `upload-album` shows up as a skill after connecting to `/mcp`.
-- **Two exports of one photo make two photos.** The media ID comes from the bytes,
-  and there is no delete tool yet. The skill warns about it.
+- **The skill over MCP works in Claude Code.** After connecting, it shows up as
+  `chrono-albums:upload-album`.
+- **Two exports of one photo make two photos.** The media ID comes from the bytes.
+  The skill warns about it; `delete_media` removes the extra one.

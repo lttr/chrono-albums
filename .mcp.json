@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "chrono-albums": {
+      "type": "http",
+      "url": "https://chrono-albums.lttr.cz/mcp",
+      "headers": {
+        "Authorization": "Bearer ${CHRONO_ALBUMS_MCP_TOKEN}"
+      }
+    }
+  }
+}

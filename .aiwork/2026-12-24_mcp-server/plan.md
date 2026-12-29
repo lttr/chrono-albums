@@ -1,5 +1,5 @@
 ---
-status: agent-done
+status: done
 references:
   - https://mcp-toolkit.nuxt.dev/1.x/authentication/overview
   - https://mcp-toolkit.nuxt.dev/1.x/core/tools/results
