@@ -588,6 +588,37 @@ describe("API access", async () => {
     })
   })
 
+  it("MCP updates a category", async () => {
+    const created = await callTool("create_category", {
+      projectId: "p1",
+      name: "Old",
+    })
+    const { category } = z
+      .object({ category: z.looseObject({ id: z.string() }) })
+      .parse(created.structuredContent)
+
+    const updated = await callTool("update_category", {
+      categoryId: category.id,
+      name: "New",
+    })
+    expect(updated.structuredContent).toEqual({
+      category: { ...category, name: "New" },
+    })
+  })
+
+  it("MCP updates a project the user owns", async () => {
+    const created = await as(member, "POST", "/api/projects", { name: "Old" })
+    const { id } = idSchema.parse(await created.json())
+
+    const updated = await callTool("update_project", {
+      projectId: id,
+      name: "New",
+    })
+    expect(updated.structuredContent).toMatchObject({
+      project: { id, name: "New" },
+    })
+  })
+
   const mcpAlbum = { title: "Trip", month: 5, year: 2024, projectId: "p1" }
 
   it.each<[string, object, string]>([
@@ -597,6 +628,21 @@ describe("API access", async () => {
       "create_album",
       { ...mcpAlbum, categoryId: "c2" },
       "[400] Category is not in this project",
+    ],
+    [
+      "update_project",
+      { projectId: "p1", name: "No" },
+      "[403] Only the project owner can do this",
+    ],
+    [
+      "update_category",
+      { categoryId: "c2", name: "No" },
+      "[403] Access denied",
+    ],
+    [
+      "update_category",
+      { categoryId: "none", name: "No" },
+      "[404] Category not found",
     ],
     ["update_album", { albumId: "a2", month: 2 }, "[403] Access denied"],
     [
