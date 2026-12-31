@@ -1,23 +1,15 @@
 ---
 name: verify
-description: Confirm a change works by running the app and exercising the changed behaviour, not by reading code or only running tests. Use after a behaviour or UI change, before reporting it done.
+description: Confirm a change works by using the running app. Use after a behaviour or UI change, before reporting it done.
 ---
 
-# Verify a change in the running app
+If no app code changed since the last run in this session, don't repeat it: point to that result.
 
-Scale the effort to the change. A copy tweak needs one look; a new flow needs its happy path and its main failure path. Skip verification for changes with no runtime effect (docs, tests, types, config comments) and report SKIP.
+Start the app with the `run-app` skill and use the change as a user would, in a headless browser for anything visible. Look at the screenshots, also at mobile width.
 
-1. Run the static gate for the files you touched: `vp check`. Run the full `vp run verify` only when the change is broad.
-2. Start the app with the `run-app` skill.
-3. Exercise the change the way a user would:
-   - Pages and components: open the page with whatever headless browser tooling you have, interact with it, then take a screenshot and **read it back**. Check a narrow mobile width too if the layout changed.
-   - Server routes: call them with `curl` or `$fetch`, including one invalid input.
-4. Check the server output and browser console for errors and hydration warnings.
-5. Stop what you started.
+- **Roles**: the mock user is always the site owner, but in a freshly seeded database only a member of the third project ("Rodinné fotky"). That is enough to check a project member in the dev server.
+- **Someone who isn't the site owner** needs a production build with mock login off. Copy `.output` and the database to a temporary folder and replace the absolute path of `.data` in the copied server files. Add a user, a session and a membership (a project can have only one owner). Take the variables from `setup()` and the cookie from `cookieOf` in `tests/e2e/auth.test.ts`.
+- **Hydration bugs** show up only in the production build.
+- **Never run e2e tests next to a typecheck, build or dev server.** They share a generated file with the database path, so the tests can end up in `.data`.
 
-Report one verdict with evidence (commands run, what you saw, screenshot paths):
-
-- **PASS**: the change behaves as intended.
-- **FAIL**: it doesn't; say what happened.
-- **BLOCKED**: you couldn't run it (missing env, service down); say what's missing.
-- **SKIP**: nothing to verify at runtime.
+Report **Checked** (what you did and saw) and **Not checked** (what you left out and why).
