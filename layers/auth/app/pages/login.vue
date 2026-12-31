@@ -4,6 +4,10 @@
       <h1 class="login-title">Přihlášení</h1>
       <p class="login-subtitle">Pro správu alb se přihlaste</p>
 
+      <p v-if="errorMessage" class="login-error" role="alert">
+        {{ errorMessage }}
+      </p>
+
       <GoogleSignInButton @click="signInWithGoogle">
         Přihlásit se přes Google
       </GoogleSignInButton>
@@ -17,6 +21,16 @@ import { useAuth } from "~~/layers/auth/app/composables/useAuth"
 
 definePageMeta({
   layout: "default",
+})
+
+const route = useRoute()
+const errorMessage = computed(() => {
+  if (!route.query.error) {
+    return ""
+  }
+  return route.query.error === "not_invited"
+    ? "Tento účet nemá přístup. Požádejte vlastníka projektu o pozvánku."
+    : "Přihlášení se nezdařilo. Zkuste to znovu."
 })
 
 const { signInWithGoogle } = await useAuth()
@@ -51,6 +65,12 @@ const { signInWithGoogle } = await useAuth()
 
 .login-subtitle {
   color: var(--text-color-2);
+  margin: 0;
+  text-align: center;
+}
+
+.login-error {
+  color: var(--negative-color);
   margin: 0;
   text-align: center;
 }

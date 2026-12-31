@@ -16,6 +16,7 @@ export default defineNuxtConfig({
     "@sentry/nuxt/module",
   ],
   runtimeConfig: {
+    ownerEmail: "",
     mcp: {
       token: "",
       userEmail: "",

@@ -41,7 +41,11 @@
         <Icon name="uil-image-plus" aria-hidden="true" />
         Nové album
       </NuxtLink>
-      <NuxtLink to="/admin/projects/new" class="sidebar-link sidebar-action">
+      <NuxtLink
+        v-if="canCreateProjects"
+        to="/admin/projects/new"
+        class="sidebar-link sidebar-action"
+      >
         <Icon name="uil-plus" aria-hidden="true" />
         Nový projekt
       </NuxtLink>
@@ -50,8 +54,11 @@
 </template>
 
 <script lang="ts" setup>
+import { useSiteAccess } from "~/composables/useSiteAccess"
+
 const route = useRoute()
 const { data: projects, pending } = useFetch("/api/projects")
+const { canCreateProjects } = useSiteAccess()
 
 function isProjectActive(projectId: string): boolean {
   const params = route.params as Record<string, string | undefined>

@@ -33,6 +33,26 @@
           </button>
         </div>
       </div>
+
+      <div
+        v-for="invitation of invitations"
+        :key="invitation.email"
+        class="member-card"
+      >
+        <span class="member-email">{{ invitation.email }}</span>
+        <div class="member-actions">
+          <span class="role-badge member">Pozván</span>
+          <button
+            v-if="canRemoveMembers"
+            type="button"
+            class="remove-btn"
+            :aria-label="`Zrušit pozvánku pro ${invitation.email}`"
+            @click="cancelInvitation(invitation.email)"
+          >
+            <Icon name="uil-times" />
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Invite Modal -->
@@ -56,6 +76,10 @@
                 placeholder="email@example.com"
                 required
               />
+              <p class="invite-hint">
+                E-mail s pozvánkou se neposílá. Dejte pozvanému vědět, ať se
+                přihlásí účtem Google s touto adresou.
+              </p>
               <p v-if="inviteError" class="error-message">{{ inviteError }}</p>
             </div>
             <div class="modal-actions">
@@ -85,6 +109,7 @@
 <script lang="ts" setup>
 import { useProjectAccess } from "~/composables/useProjectAccess"
 import type { ProjectMember } from "~~/server/api/projects/[projectId]/members/index.get"
+import type { ProjectInvitation } from "~~/server/api/projects/[projectId]/invitations/index.get"
 import { useAuth } from "~~/layers/auth/app/composables/useAuth"
 
 definePageMeta({
@@ -104,6 +129,9 @@ const { user } = await useAuth()
 const { data: members, refresh: refreshMembers } = useFetch<ProjectMember[]>(
   () => `/api/projects/${projectId.value}/members`,
 )
+const { data: invitations, refresh: refreshInvitations } = useFetch<
+  ProjectInvitation[]
+>(() => `/api/projects/${projectId.value}/invitations`)
 
 const { canInviteMembers, canRemoveMembers } = await useProjectAccess(projectId)
 
@@ -125,7 +153,7 @@ async function inviteMember() {
     })
     inviteEmail.value = ""
     showInviteModal.value = false
-    await refreshMembers()
+    await Promise.all([refreshMembers(), refreshInvitations()])
   } catch (err: unknown) {
     const error = err as { data?: { message?: string } }
     inviteError.value = error.data?.message || "Nepodařilo se pozvat uživatele"
@@ -143,6 +171,19 @@ async function removeMember(memberId: string) {
   } catch (err: unknown) {
     const error = err as { data?: { message?: string } }
     console.error("Failed to remove member:", error.data?.message)
+  }
+}
+
+async function cancelInvitation(email: string) {
+  try {
+    await $fetch(
+      `/api/projects/${projectId.value}/invitations/${encodeURIComponent(email)}`,
+      { method: "DELETE" },
+    )
+    await refreshInvitations()
+  } catch (err: unknown) {
+    const error = err as { data?: { message?: string } }
+    console.error("Failed to cancel invitation:", error.data?.message)
   }
 }
 </script>
@@ -262,6 +303,12 @@ async function removeMember(memberId: string) {
   justify-content: flex-end;
   gap: var(--space-2);
   margin-top: var(--space-2);
+}
+
+.invite-hint {
+  color: var(--text-color-2);
+  font-size: var(--font-size--1);
+  margin-top: var(--space-1);
 }
 
 .error-message {

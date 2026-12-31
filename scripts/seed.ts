@@ -152,6 +152,7 @@ async function main() {
   await db.delete(schema.media)
   await db.delete(schema.album)
   await db.delete(schema.category)
+  await db.delete(schema.projectInvitation)
   await db.delete(schema.projectMembership)
   await db.delete(schema.project)
   // Clear auth tables (session, account reference user)

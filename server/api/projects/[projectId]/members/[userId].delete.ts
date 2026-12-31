@@ -1,5 +1,6 @@
 import { defineEventHandler, createError, getRouterParam } from "nuxt/server"
 import { requireProjectOwner } from "~~/server/utils/projectAccess"
+import { canSignIn } from "~~/server/utils/siteAccess"
 import { eq, and } from "drizzle-orm"
 import { db, schema } from "hub:db"
 
@@ -60,6 +61,16 @@ export default defineEventHandler(async (event) => {
         eq(schema.projectMembership.userId, userId),
       ),
     )
+
+  // Without a project they can't sign in again, so end their sessions too
+  const user = await db
+    .select({ email: schema.user.email })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId))
+    .get()
+  if (user && !(await canSignIn(user.email))) {
+    await db.delete(schema.session).where(eq(schema.session.userId, userId))
+  }
 
   return { success: true }
 })

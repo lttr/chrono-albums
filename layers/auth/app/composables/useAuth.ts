@@ -61,6 +61,7 @@ export async function useAuth() {
     await client.signIn.social({
       provider: "google",
       callbackURL: getLoginRedirect(route.query),
+      errorCallbackURL: "/login",
     })
   }
 

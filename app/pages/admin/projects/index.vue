@@ -2,7 +2,11 @@
   <div>
     <div class="p-cluster header-container">
       <h1 class="p-heading-2">Projekty</h1>
-      <NuxtLink to="/admin/projects/new" class="p-button p-button-brand">
+      <NuxtLink
+        v-if="canCreateProjects"
+        to="/admin/projects/new"
+        class="p-button p-button-brand"
+      >
         Nový projekt
       </NuxtLink>
     </div>
@@ -12,7 +16,10 @@
     </div>
 
     <div v-else-if="!projects?.length" class="p-center empty-message">
-      Žádné projekty. Vytvořte nový projekt pro začátek.
+      Žádné projekty.
+      <template v-if="canCreateProjects">
+        Vytvořte nový projekt pro začátek.
+      </template>
     </div>
 
     <div v-else class="p-auto-grid">
@@ -39,11 +46,13 @@
 
 <script lang="ts" setup>
 import AdminCard from "~/components/AdminCard.vue"
+import { useSiteAccess } from "~/composables/useSiteAccess"
 
 useHead({
   title: "Projekty | Admin",
 })
 
+const { canCreateProjects } = useSiteAccess()
 const { data: projects, error } = await useFetch("/api/projects")
 </script>
 

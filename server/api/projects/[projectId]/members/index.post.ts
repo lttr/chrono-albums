@@ -10,7 +10,8 @@ import { db, schema } from "hub:db"
 import { z } from "zod/v4"
 
 const inviteSchema = z.object({
-  email: z.email(),
+  // Better Auth stores emails in lower case
+  email: z.email().toLowerCase(),
 })
 
 export default defineEventHandler(async (event) => {
@@ -46,11 +47,18 @@ export default defineEventHandler(async (event) => {
     .get()
 
   if (!invitedUser) {
-    throw createError({
-      status: 404,
-      message:
-        "User not found. They must sign in at least once before being invited.",
-    })
+    const created = await db
+      .insert(schema.projectInvitation)
+      .values({ email, projectId })
+      .onConflictDoNothing()
+      .returning()
+    if (created.length === 0) {
+      throw createError({
+        status: 409,
+        message: "User is already invited to this project",
+      })
+    }
+    return { success: true, email }
   }
 
   // Check if already a member

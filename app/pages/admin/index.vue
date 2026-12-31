@@ -6,7 +6,9 @@
 
     <h2 class="p-heading-3">Přehled</h2>
     <p class="intro-text">
-      Vyberte projekt v postranním panelu nebo vytvořte nový.
+      Vyberte projekt v postranním panelu{{
+        canCreateProjects ? " nebo vytvořte nový" : ""
+      }}.
     </p>
 
     <div class="p-auto-grid stats-grid">
@@ -27,12 +29,14 @@
 </template>
 
 <script lang="ts" setup>
+import { useSiteAccess } from "~/composables/useSiteAccess"
 import { useAuth } from "~~/layers/auth/app/composables/useAuth"
 
 useHead({
   title: "Přehled | Admin",
 })
 
+const { canCreateProjects } = useSiteAccess()
 const { user } = await useAuth()
 
 const { data: projects } = useFetch("/api/projects")

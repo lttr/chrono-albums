@@ -2,15 +2,16 @@
 
 ## Overview
 
-The app uses [better-auth](https://www.better-auth.com/) with Google OAuth for authentication. Users sign in with their Google account, but access to projects requires explicit invitation by a project owner.
+The app uses [better-auth](https://www.better-auth.com/) with Google OAuth for authentication. Only the site owner, project members and people invited to a project can sign in with their Google account.
 
 ## How It Works
 
 1. User clicks "Sign in with Google"
 2. Google authenticates the user and redirects back to the app
-3. better-auth creates a session and stores user info in the database
-4. User can access projects they've been invited to
-5. After sign-in, user is redirected to the original page (or `/admin` by default)
+3. The server refuses anyone who is not the site owner, a project member or invited, and sends them back to `/login` with an explanation. The email must be verified by Google
+4. better-auth creates a session and stores user info in the database
+5. Invitations for the user's email become project memberships
+6. After sign-in, user is redirected to the original page (or `/admin` by default)
 
 ## Environment Variables
 
@@ -23,6 +24,7 @@ Copy `.env.example` to `.env` and fill in:
 | `NUXT_AUTH_GOOGLE_CLIENT_ID`     | From Google Cloud Console                                                      |
 | `NUXT_AUTH_GOOGLE_CLIENT_SECRET` | From Google Cloud Console                                                      |
 | `NUXT_PUBLIC_MOCK_AUTH`          | Set to `true` to bypass auth (dev only)                                        |
+| `NUXT_OWNER_EMAIL`               | Google email of the site owner; when empty, nobody can create projects         |
 | `NUXT_MCP_TOKEN`                 | Bearer token for the MCP server, e.g. from `openssl rand -base64 32`           |
 | `NUXT_MCP_USER_EMAIL`            | Email of the user the MCP server acts as                                       |
 
@@ -50,4 +52,4 @@ The MCP server at `/mcp` doesn't use sessions. A client sends `Authorization: Be
 
 ## Key Design Decision
 
-**Membership requires invitation** - Signing in with Google does not grant access to any project. Users must be explicitly invited by a project owner before they can view or manage content.
+**Signing in requires an invitation** - The site owner, set by `NUXT_OWNER_EMAIL`, is the only one who gets in without one and the only one who can create projects. A project owner can invite an email before that person has ever signed in. The app sends no email about it. The check is `canSignIn` in `server/utils/siteAccess.ts`. Removing a user from their last project also ends their sessions.

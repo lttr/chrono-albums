@@ -126,3 +126,4 @@
 - **Session** tracks active logins with device info
 - **Account** links OAuth providers to users
 - **ProjectMembership** links users to projects with a role
+- **ProjectInvitation** holds the email and project of an invited person until their first sign-in

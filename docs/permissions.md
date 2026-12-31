@@ -13,6 +13,10 @@ Users authenticate via Google OAuth. A user account consists of:
 
 A single user can be associated with many projects, with a different role in each.
 
+## Site owner
+
+The user with the email in `NUXT_OWNER_EMAIL`. Only they can create projects and sign in without an invitation. In a project they have only the role of their membership.
+
 ## Projects & Membership
 
 ```
@@ -28,6 +32,7 @@ Each project has:
 
 - **Exactly one owner** - the user who created the project
 - **Zero or more members** - users invited by the owner
+- **Pending invitations** - emails of people who haven't signed in yet. The first sign-in turns them into members
 
 Ownership cannot be transferred (for now).
 
@@ -48,31 +53,33 @@ Roles are scoped to individual projects. A user's role in Project A has no effec
 
 ## Permissions
 
-| Action          | Owner | Member |
-| --------------- | :---: | :----: |
-| **Project**     |       |        |
-| Edit project    |   ✓   |   ✗    |
-| Delete project  |   ✓   |   ✗    |
-| **Members**     |       |        |
-| View members    |   ✓   |   ✓    |
-| Invite members  |   ✓   |   ✗    |
-| Remove members  |   ✓   |   ✗    |
-| **Categories**  |       |        |
-| Create category |   ✓   |   ✓    |
-| Edit category   |   ✓   |   ✓    |
-| Delete category |   ✓   |   ✗    |
-| **Albums**      |       |        |
-| Create album    |   ✓   |   ✓    |
-| Edit album      |   ✓   |   ✓    |
-| Delete album    |   ✓   |   ✓    |
-| **Media**       |       |        |
-| Upload media    |   ✓   |   ✓    |
-| Edit media      |   ✓   |   ✓    |
-| Delete media    |   ✓   |   ✓    |
-| Import metadata |   ✓   |   ✓    |
-| **Jobs**        |       |        |
-| View jobs       |   ✓   |   ✓    |
-| Retry job       |   ✓   |   ✓    |
+| Action            | Owner | Member |
+| ----------------- | :---: | :----: |
+| **Project**       |       |        |
+| Edit project      |   ✓   |   ✗    |
+| Delete project    |   ✓   |   ✗    |
+| **Members**       |       |        |
+| View members      |   ✓   |   ✓    |
+| View invitations  |   ✓   |   ✓    |
+| Cancel invitation |   ✓   |   ✗    |
+| Invite members    |   ✓   |   ✗    |
+| Remove members    |   ✓   |   ✗    |
+| **Categories**    |       |        |
+| Create category   |   ✓   |   ✓    |
+| Edit category     |   ✓   |   ✓    |
+| Delete category   |   ✓   |   ✗    |
+| **Albums**        |       |        |
+| Create album      |   ✓   |   ✓    |
+| Edit album        |   ✓   |   ✓    |
+| Delete album      |   ✓   |   ✓    |
+| **Media**         |       |        |
+| Upload media      |   ✓   |   ✓    |
+| Edit media        |   ✓   |   ✓    |
+| Delete media      |   ✓   |   ✓    |
+| Import metadata   |   ✓   |   ✓    |
+| **Jobs**          |       |        |
+| View jobs         |   ✓   |   ✓    |
+| Retry job         |   ✓   |   ✓    |
 
 A job belongs to the project of the video it processes.
 
@@ -86,6 +93,7 @@ Anyone with the link can open a project (`/p/`), a category, an album (`/a/`) an
 
 API routes enforce the table with the helpers in `server/utils/projectAccess.ts`. They respond with 401 without a session and 403 without the role.
 
+- `requireSiteOwner(event)` in `server/utils/siteAccess.ts` - for creating projects
 - `requireProjectMember(event, projectId)` - owner or member
 - `requireProjectOwner(event, projectId)` - owner only
 - `requireAlbumMember(event, albumId)` - owner or member of the album's project
@@ -121,5 +129,5 @@ const { role, isOwner, isMember, canEditProject, canDeleteAlbum, ... } = useProj
 
 - **One owner per project** - the creator
 - **Members are optional** - owner can work alone or invite others
-- **Roles are per-project** - no global admin or team hierarchy
+- **Roles are per-project** - the site owner has no extra rights in the projects of others
 - **Owner has full control** - members can contribute but not delete structural elements (project, categories)

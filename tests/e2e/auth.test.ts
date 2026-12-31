@@ -147,8 +147,16 @@ function sha256(file: Buffer) {
   return createHash("sha256").update(file).digest("hex")
 }
 
+/** Waits when the server is just writing. */
+function openDatabase() {
+  return createClient({
+    url: `file:${dataDir}/db/sqlite.db`,
+    timeout: 5000,
+  })
+}
+
 async function query(sql: string, args: string[] = []) {
-  const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+  const client = openDatabase()
   const { rows } = await client.execute({ sql, args })
   client.close()
   return rows.map((row) => Object.fromEntries(Object.entries(row)))
@@ -270,6 +278,55 @@ async function loginAttempt(forwardedFor: string) {
   return response.status
 }
 
+/** The member isn't the site owner, so the API doesn't let them create one. */
+async function projectOwnedByMember(name: string) {
+  const id = crypto.randomUUID()
+  await query("insert into project (id, name, slug) values (?, ?, ?)", [
+    id,
+    name,
+    id,
+  ])
+  await query(
+    "insert into project_membership (project_id, user_id, role) values (?, ?, 'owner')",
+    [id, member],
+  )
+  return id
+}
+
+let signIns = 0
+
+/** Sign in through the Google stub, which takes the email as the code. */
+async function signIn(email: string) {
+  signIns += 1
+  const started = await sendJson(
+    "/api/auth/sign-in/social",
+    { provider: "google", callbackURL: "/admin", errorCallbackURL: "/login" },
+    {
+      origin: "http://localhost:3000",
+      // An address of its own, because of the login limit
+      "x-forwarded-for": `192.0.2.${signIns}, 104.16.0.1`,
+    },
+  )
+  expect(started.status).toBe(200)
+  const { url } = z.object({ url: z.string() }).parse(await started.json())
+  expect(new URL(url).searchParams.get("prompt")).toBe("select_account")
+  const state = new URL(url).searchParams.get("state") ?? ""
+  const response = await fetch(
+    `/api/auth/callback/google?${new URLSearchParams({ code: email, state })}`,
+    { redirect: "manual", headers: { cookie: cookiesOf(started).join("; ") } },
+  )
+  return {
+    location: response.headers.get("location"),
+    session: cookiesOf(response).find((item) =>
+      /^better-auth\.session_token=./.test(item),
+    ),
+  }
+}
+
+function cookiesOf(response: Response) {
+  return response.headers.getSetCookie().map((item) => item.split(";")[0]!)
+}
+
 describe("API access", async () => {
   await setup({
     nuxtConfig,
@@ -280,13 +337,17 @@ describe("API access", async () => {
       // Set as in production; an http URL keeps the plain cookie name
       NUXT_PUBLIC_AUTH_URL: "http://localhost:3000",
       NUXT_PUBLIC_MOCK_AUTH: "false",
+      NUXT_AUTH_GOOGLE_CLIENT_ID: "e2e-client",
+      NUXT_AUTH_GOOGLE_CLIENT_SECRET: "e2e-client-secret",
+      NODE_OPTIONS: `--import=${new URL("google-stub.ts", import.meta.url).href}`,
+      NUXT_OWNER_EMAIL: `${owner}@Example.com`,
       NUXT_MCP_TOKEN: mcpToken,
       NUXT_MCP_USER_EMAIL: `${member}@Example.com`,
     },
   })
 
   beforeAll(async () => {
-    const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+    const client = openDatabase()
     await client.batch([
       ...[owner, member, outsider].flatMap((user) => [
         {
@@ -313,6 +374,15 @@ describe("API access", async () => {
         ('j2', '${media2}', 'video_transcode', 'completed', 'videos/none2', 'videos/out2')`,
     ])
     client.close()
+
+    // NuxtHub keeps the database path in node_modules, so a typecheck or dev
+    // server started during the build can point the server to .data
+    const response = await as(owner, "GET", "/api/projects")
+    if (response.status !== 200) {
+      throw new Error(
+        `The server doesn't see the test database (status ${response.status}). Run the e2e tests again without a typecheck, dev server or build next to them.`,
+      )
+    }
   })
 
   afterAll(() => rm(dataDir, { recursive: true, force: true }))
@@ -409,7 +479,7 @@ describe("API access", async () => {
   })
 
   it("returns empty lists to a user without projects", async () => {
-    const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+    const client = openDatabase()
     await client.batch([
       "insert into auth_user (id, name, email) values ('user-new', 'New', 'new@example.com')",
       {
@@ -433,12 +503,20 @@ describe("API access", async () => {
     ["GET", "/api/projects/p1/members", undefined, 200, 200, 403],
     ["POST", "/api/categories", { name: "N", projectId: "p1" }, 200, 200, 403],
     ["POST", "/api/albums", newAlbum({}), 200, 200, 403],
-    // The invited user doesn't exist, which only the owner gets to know
     [
       "POST",
       "/api/projects/p1/members",
       { email: "nobody@example.com" },
-      404,
+      200,
+      403,
+      403,
+    ],
+    ["GET", "/api/projects/p1/invitations", undefined, 200, 200, 403],
+    [
+      "DELETE",
+      "/api/projects/p1/invitations/nobody%40example.com",
+      undefined,
+      200,
       403,
       403,
     ],
@@ -567,17 +645,81 @@ describe("API access", async () => {
     expect(response.status).toBe(400)
   })
 
+  it("lets only the site owner create projects", async () => {
+    for (const user of [member, outsider]) {
+      // oxlint-disable-next-line no-await-in-loop -- one request at a time is enough
+      const response = await as(user, "POST", "/api/projects", { name: "No" })
+      expect(response.status).toBe(403)
+    }
+  })
+
+  it("refuses the sign-in of a stranger and stores nothing", async () => {
+    const { location, session } = await signIn("stranger@example.com")
+    expect(location).toContain("/login?error=not_invited")
+    expect(session).toBeUndefined()
+    expect(
+      await query("select id from auth_user where email = ?", [
+        "stranger@example.com",
+      ]),
+    ).toEqual([])
+  })
+
+  it("refuses an invited email that Google hasn't verified", async () => {
+    const path = "/api/projects/p1/members"
+    const email = "unverified@example.com"
+    expect((await as(owner, "POST", path, { email })).status).toBe(200)
+    expect((await signIn(email)).location).toContain("error=not_invited")
+  })
+
+  it("lets an invited person in, only until they are removed", async () => {
+    const path = "/api/projects/p1/members"
+    const invite = { email: "Guest@Example.com" }
+    expect((await as(owner, "POST", path, invite)).status).toBe(200)
+    expect((await as(owner, "POST", path, invite)).status).toBe(409)
+
+    const { location, session } = await signIn("guest@example.com")
+    expect(location).toMatch(/\/admin$/)
+    const asGuest = () =>
+      fetch("/api/user/memberships", { headers: { cookie: session! } })
+    expect(await (await asGuest()).json()).toEqual([
+      { projectId: "p1", role: "member" },
+    ])
+    expect(
+      await query("select email from project_invitation where email = ?", [
+        "guest@example.com",
+      ]),
+    ).toEqual([])
+
+    const [guest] = await query("select id from auth_user where email = ?", [
+      "guest@example.com",
+    ])
+    const { id } = idSchema.parse(guest)
+    expect((await as(owner, "DELETE", `${path}/${id}`)).status).toBe(200)
+    expect((await asGuest()).status).toBe(401)
+    expect((await signIn("guest@example.com")).location).toContain(
+      "error=not_invited",
+    )
+  })
+
+  it("lets the site owner in without an invitation", async () => {
+    // The user exists only in the database so far, not linked to Google
+    await query("update auth_user set email_verified = 1 where id = ?", [owner])
+    const { location, session } = await signIn(`${owner}@example.com`)
+    expect(location).toMatch(/\/admin$/)
+    expect(session).toBeDefined()
+  })
+
   it("makes the creator of a project its owner, who can invite", async () => {
-    const created = await as(outsider, "POST", "/api/projects", { name: "New" })
+    const created = await as(owner, "POST", "/api/projects", { name: "New" })
     const { id } = idSchema.parse(await created.json())
 
     const invite = { email: `${member}@example.com` }
     const path = `/api/projects/${id}/members`
-    expect((await as(outsider, "POST", path, invite)).status).toBe(200)
+    expect((await as(owner, "POST", path, invite)).status).toBe(200)
 
     const members = await as(member, "GET", path)
     expect(await members.json()).toMatchObject([
-      { userId: outsider, role: "owner" },
+      { userId: owner, role: "owner" },
       { userId: member, role: "member" },
     ])
   })
@@ -678,8 +820,7 @@ describe("API access", async () => {
   })
 
   it("MCP updates a project the user owns", async () => {
-    const created = await as(member, "POST", "/api/projects", { name: "Old" })
-    const { id } = idSchema.parse(await created.json())
+    const id = await projectOwnedByMember("Old")
 
     const updated = await callTool("update_project", {
       projectId: id,
@@ -789,7 +930,7 @@ describe("API access", async () => {
     expect(again.status).toBe(200)
     expect(await again.json()).toEqual({ ...created, status: "already-exists" })
 
-    const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+    const client = openDatabase()
     const { rows } = await client.execute({
       sql: "select slug, originalName, fileName, locationLat, locationLon from media where id = ?",
       args: [created.id],
@@ -1001,7 +1142,7 @@ describe("API access", async () => {
   it("refuses an upload URL after the user lost access", async () => {
     const url = await uploadUrl("a1")
     const membership = `project_membership where project_id = 'p1' and user_id = '${member}'`
-    const client = createClient({ url: `file:${dataDir}/db/sqlite.db` })
+    const client = openDatabase()
     await client.execute(`delete from ${membership}`)
     try {
       const response = await put(`${url}/a.jpg`, await takenPhoto(20, 20))
@@ -1156,8 +1297,7 @@ describe("API access", async () => {
     const entry = { sha256: photos[0]!.sha256, people: ["Cyril", "Dana"] }
     await sendJson(metadataUrl, { photos: [entry] })
 
-    const created = await as(member, "POST", "/api/projects", { name: "Other" })
-    const { id: projectId } = idSchema.parse(await created.json())
+    const projectId = await projectOwnedByMember("Other")
     await query(
       "insert into person (id, projectId, name, slug) values ('dana', ?, 'Dana', 'dana')",
       [projectId],
@@ -1187,8 +1327,7 @@ describe("API access", async () => {
   })
 
   it("shows a person and finds photos without a session", async () => {
-    const created = await as(member, "POST", "/api/projects", { name: "Lidé" })
-    const { id: projectId } = idSchema.parse(await created.json())
+    const projectId = await projectOwnedByMember("Lidé")
     const [first, second] = await Promise.all([
       albumWithPhotos([60, 61], projectId),
       albumWithPhotos([62], projectId),

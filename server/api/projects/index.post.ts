@@ -1,11 +1,11 @@
 import { defineEventHandler, createError, readValidatedBody } from "nuxt/server"
 import { db, schema } from "hub:db"
 import { projectInsertSchema } from "~~/server/db/schema"
-import { requireAuthSession } from "~~/server/utils/mockAuth"
+import { requireSiteOwner } from "~~/server/utils/siteAccess"
 import { generateSlug } from "~~/server/utils/slug"
 
 export default defineEventHandler(async (event) => {
-  const session = await requireAuthSession(event)
+  const session = await requireSiteOwner(event)
   const body = await readValidatedBody(event, projectInsertSchema)
 
   try {
