@@ -159,11 +159,15 @@ The project is held on 1.6. Version 1.7 needs a new `account.issuer` column, fil
 
 - [ ] Done
 
-**Status 2026-12-25:** postponed.
+**Status 2026-12-31:** the prompt is `.claude/routines/deps-update.md`. Not scheduled yet, no run yet.
 
 The model is the weekly routine in `lttr/nuxt-template`, `.claude/routines/template-update.md`. It updates dependencies, looks for new best practices and opens at most one PR.
 
-**To decide:** how often it runs, and whether it delivers a PR like the template's or commits to `main`.
+**Decided 2026-12-31:**
+
+- It runs weekly, on Monday morning.
+- It only updates dependencies. Safe updates get a PR that it merges itself after a code review and a security check. That deploys them, and it smoke-tests the live site. The rest goes into one PR for review.
+- New versions must be at least 3 days old (`minimumReleaseAge`).
 
 **Done when:** the routine's prompt is in this repo, it is scheduled, and one run has finished with a usable result.
 

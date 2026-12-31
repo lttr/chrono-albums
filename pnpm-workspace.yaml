@@ -13,6 +13,8 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vitest: 5.1.2
   vite-plus: 1.11.1
+# 3 days, in minutes. Gives bad releases time to be caught before the deps-update routine merges them.
+minimumReleaseAge: 4320
 minimumReleaseAgeExclude:
   - "@lttr/nuxt-config-eslint@0.5.0"
 overrides:
