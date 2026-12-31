@@ -277,6 +277,9 @@ async function cancelInvitation(email: string) {
 .modal-backdrop {
   position: absolute;
   inset: 0;
+  /* Puleo gives buttons a fixed height */
+  width: 100%;
+  height: 100%;
   border: none;
   background: rgba(0, 0, 0, 0.5);
   cursor: default;
@@ -290,7 +293,7 @@ async function cancelInvitation(email: string) {
   padding: var(--space-5);
   background: var(--surface-0);
   border-radius: var(--radius-2);
-  min-width: 300px;
+  width: min(100% - 2 * var(--space-3), 28rem);
 }
 
 .modal-title {

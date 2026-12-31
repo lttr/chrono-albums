@@ -293,6 +293,11 @@ async function projectOwnedByMember(name: string) {
   return id
 }
 
+async function pageOf(user: string, path: string) {
+  const response = await as(user, "GET", path)
+  return response.text()
+}
+
 let signIns = 0
 
 /** Sign in through the Google stub, which takes the email as the code. */
@@ -651,6 +656,18 @@ describe("API access", async () => {
       const response = await as(user, "POST", "/api/projects", { name: "No" })
       expect(response.status).toBe(403)
     }
+  })
+
+  it("offers a new project only to the site owner", async () => {
+    const link = 'href="/admin/projects/new"'
+    const form = 'class="project-form"'
+
+    expect(await pageOf(owner, "/admin/projects")).toContain(link)
+    expect(await pageOf(owner, "/admin/projects/new")).toContain(form)
+    expect(await pageOf(member, "/admin/projects")).not.toContain(link)
+    const page = await pageOf(member, "/admin/projects/new")
+    expect(page).not.toContain(form)
+    expect(page).toContain("jen vlastník webu")
   })
 
   it("refuses the sign-in of a stranger and stores nothing", async () => {

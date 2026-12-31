@@ -2,7 +2,12 @@
   <div>
     <h1 class="p-heading-2 page-title">Nový projekt</h1>
 
-    <form class="project-form" @submit.prevent="onSubmit">
+    <p v-if="cannotCreateProjects">
+      Nové projekty může vytvářet jen vlastník webu.
+      <NuxtLink to="/admin/projects">Zpět na projekty</NuxtLink>
+    </p>
+
+    <form v-else class="project-form" @submit.prevent="onSubmit">
       <div class="p-form-group">
         <label :for="nameId">Název projektu</label>
         <input
@@ -36,6 +41,7 @@
 </template>
 
 <script lang="ts" setup>
+import { useSiteAccess } from "~/composables/useSiteAccess"
 import { ProjectFormSchema } from "~~/shared/types/projects"
 
 definePageMeta({
@@ -46,6 +52,7 @@ useHead({
   title: "Nový projekt | Admin",
 })
 
+const { cannotCreateProjects } = useSiteAccess()
 const nameId = useId()
 const router = useRouter()
 
