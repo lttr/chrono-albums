@@ -3,6 +3,7 @@ import { createHash, createHmac } from "node:crypto"
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { setTimeout } from "node:timers/promises"
 import { promisify } from "node:util"
 import { createClient } from "@libsql/client"
 import { fetch, setup } from "@nuxt/test-utils/e2e"
@@ -656,6 +657,24 @@ describe("API access", async () => {
       const response = await as(user, "POST", "/api/projects", { name: "No" })
       expect(response.status).toBe(403)
     }
+  })
+
+  it("waits with a write while another program has the database locked", async () => {
+    const client = openDatabase()
+    const other = await client.transaction("write")
+    await other.execute("update project set name = name where id = 'p1'")
+    const waiting = as(owner, "POST", "/api/categories", {
+      name: "Waited",
+      projectId: "p1",
+    })
+    await setTimeout(300)
+    await other.commit()
+    client.close()
+
+    expect((await waiting).status).toBe(200)
+    expect(
+      await query("select name from category where name = 'Waited'"),
+    ).toHaveLength(1)
   })
 
   it("offers a new project only to the site owner", async () => {

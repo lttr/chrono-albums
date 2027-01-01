@@ -78,7 +78,13 @@ export default defineNuxtConfig({
     },
   },
   hub: {
-    db: "sqlite",
+    db: {
+      dialect: "sqlite",
+      // Wait when another program has the database locked. Without this the
+      // write fails and libsql keeps its lock: later writes look fine but are
+      // lost. See https://github.com/tursodatabase/libsql-client-ts/issues/352
+      connection: { timeout: 5000 },
+    },
     blob: true,
   },
   typescript: {
